@@ -18,9 +18,9 @@
 
 ## 阶段 C：补丁实现
 
-- [x] C2 每日进度自动完成：**已完成并最终验收**——伪造 /app/api/ad/reward/query 上报，实测新账号 0/3→3/3 约 40 秒，App 任务中心显示「今日任务已完成」3/3、全天畅读生效（截图 work/ui_r5.png，实验 5）。脚本 work/auto_reward.py
-- [ ] C1 广告跳过补丁（覆盖开屏/插屏/激励视频全部触发点）+ **可选增强：启动时自动发 3 发伪造上报（用户已确认为赛方要求，做进 App）**
-- [ ] C3 apktool b 重打包 + apksigner 重签名（处理 SecShell 签名校验风险）
+- [ ] C1 广告跳过补丁（覆盖开屏/插屏/激励视频全部触发点）+ **可选增强：启动时自动发 3 发伪造上报（用户已确认为赛方要求，做进 App）** ← trellis-implement 子代理进行中（补丁点定位：MethodChannel 拦截优先，禁碰 SecShell/Dex2C/libapp.so）
+- [ ] C2 每日进度自动完成：**已完成并最终验收**——伪造 /app/api/ad/reward/query 上报，实测新账号 0/3→3/3 约 40 秒，App 任务中心显示「今日任务已完成」3/3、全天畅读生效（截图 work/ui_r5.png，实验 5）。脚本 work/auto_reward.py
+- [ ] C3 apktool b 重打包 + apksigner 重签名（处理 SecShell 签名校验风险）← trellis-research 子代理进行中（工具链检查 + keystore + repack 脚本 + 壳签名校验静态分析）
 - 验证：安装运行，对照 PRD 验收标准
 
 ## 阶段 D：收尾
