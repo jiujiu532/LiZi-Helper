@@ -1,0 +1,5 @@
+{"file": ".trellis/spec/apk-analysis.md", "reason": "辅助 App 构建与非侵入纪律，禁止改原包"}
+{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "登录 JSON ↔ JWT ↔ progress/query 跨层字段"}
+{"file": ".trellis/tasks/11-24-apk-ad-skip/research/dynamic-experiments.md", "reason": "query/progress 已验收契约（实验5）"}
+{"file": ".trellis/tasks/11-24-helper-app-reward/research/login-probe.md", "reason": "登录 HTTP 契约 observed"}
+{"file": ".trellis/tasks/11-24-helper-app-reward/research/new-account-claim.md", "reason": "新号 0/3→3/3 验收"}

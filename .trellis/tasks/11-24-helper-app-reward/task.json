@@ -1,0 +1,28 @@
+{
+  "id": "helper-app-reward",
+  "name": "helper-app-reward",
+  "title": "辅助 App：账密换 JWT 并稳定领取每日广告奖励",
+  "description": "改造现有 helper APK：用账号密码换 JWT，在非 root 环境下稳定跑通每日广告奖励领取。",
+  "status": "in_progress",
+  "dev_type": null,
+  "scope": null,
+  "package": null,
+  "priority": "P2",
+  "creator": "jiujiu",
+  "assignee": "jiujiu",
+  "createdAt": "2026-11-24",
+  "completedAt": null,
+  "branch": "master",
+  "base_branch": "master",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "",
+  "meta": {
+    "notes": "APK: work/helper-build/lizi-helper.apk ；新号 2754081 0/3→3/3 约2分钟"
+  }
+}

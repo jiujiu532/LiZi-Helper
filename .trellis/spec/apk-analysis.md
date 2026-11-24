@@ -10,7 +10,9 @@
 - `work/jadx/` — jadx 反编译源码（阅读用，不作为补丁对象）
 - `work/out/` — apktool build 重打包产物
 - `work/keys/` — 签名密钥（不入库，不提交）
-- `.trellis/tasks/11-24-apk-ad-skip/research/` — 分析结论（入库）
+- `.trellis/tasks/11-24-apk-ad-skip/research/` — 原包分析结论（入库）
+- `work/helper-src/` — 独立辅助 App 源码（gitignore 的 `work/` 下，本地构建）
+- `work/helper-build/lizi-helper.apk` — 辅助 App 安装包（不入库）
 
 ## 分析纪律
 
@@ -18,7 +20,8 @@
 2. **静态优先**：先 apktool 解包看 AndroidManifest.xml（包名、组件、权限）、确认广告 SDK（包名关键字：adsdk、pangle/csj、gdt、admob、gromore）。smali 是补丁对象，jadx 产物只用于阅读。
 3. **动态按需**：静态拿不准再上 Frida；设备/模拟器操作用 adb（可配合 REA MCP 的 adb 工具族）。
 4. **补丁最小侵入**：只改达成目标所需的最小方法集；每个补丁点记录「文件路径 + 方法名 + 改动意图」，写入 research/。
-5. **服务端权威即停**：若某广告进度由服务端校验且无合法客户端路径，停止并说明，不发明补丁去对抗服务器。
+5. **服务端权威即停**：若某广告进度由服务端校验且无合法客户端路径，停止并说明，不发明补丁去对抗服务器。每日奖励例外：`GET /app/api/ad/reward/query` 已 empirically 可用伪造 transId 计数（仅认 JWT）；走独立 helper，不改原包。
+6. **辅助 App 登录**：`POST https://mh.lizimh.net/app/api/user/login`，JSON `email`+`pwd`（不是 `password`），UA 必须 `Dart/3.5 (dart:io)`，JWT 在 `data.token`，成功 `code=201`。账密/完整 JWT 不入库。
 
 ## 补丁纪律
 
