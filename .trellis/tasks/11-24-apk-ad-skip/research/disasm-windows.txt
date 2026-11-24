@@ -1,0 +1,841 @@
+
+========================================================================
+no_ad_watch_count_a pc=0x4b00f8 func=0x4b00f8..0x4b02c0 size=0x1c8 callers=0
+  pool loads (9):
+    pp+0x40 x2  global_refs=5844
+    pp+0x10b90 x2  global_refs=241
+    pp+0x2efe8 x1  global_refs=1
+    pp+0x2d60 x1  global_refs=49
+    pp+0x2bbd0 x1  global_refs=3
+    pp+0x2eff0 x1  global_refs=1
+    pp+0x2eff8 x1  global_refs=1
+  bools: 4b01cc FALSE x0
+  window around focus:
+    4b00f8: stp      x29, x30, [x15, #-0x10]! <<<
+    4b00fc: mov      x29, x15
+    4b0100: sub      x15, x15, #0x30
+    4b0104: add      x17, x27, #0x2e, lsl #12
+    4b0108: ldr      d0, [x17, #0xfe8] ; pp+0x2efe8 [1 refs]
+    4b010c: mov      x0, x1
+    4b0110: stur     x1, [x29, #-0x10]
+    4b0114: ldr      x16, [x26, #0x38]
+    4b0118: cmp      x15, x16
+    4b011c: b.ls     #0x4b0280
+    4b0120: ldur     w2, [x0, #0x23]
+    4b0124: add      x2, x2, x28, lsl #32
+    4b0128: ldr      x16, [x27, #0x40] ; pp+0x40 [5844 refs]
+    4b012c: cmp      w2, w16
+    4b0130: b.eq     #0x4b0288
+    4b0134: stur     x2, [x29, #-8]
+    4b0138: ldur     w1, [x0, #0xb]
+    4b013c: add      x1, x1, x28, lsl #32
+    4b0140: cmp      w1, w22
+    4b0144: b.eq     #0x4b0294
+    4b0148: ldur     d1, [x1, #0xb]
+    4b014c: fmul     d2, d1, d0
+    4b0150: stur     d2, [x29, #-0x28]
+    4b0154: ldur     w1, [x0, #0x1f]
+    4b0158: add      x1, x1, x28, lsl #32
+    4b015c: ldr      x16, [x27, #0x40] ; pp+0x40 [5844 refs]
+    4b0160: cmp      w1, w16
+    4b0164: b.eq     #0x4b0298
+    4b0168: bl       #0x672fb8
+    4b016c: mov      x1, x0
+    4b0170: ldur     x0, [x29, #-0x10]
+    4b0174: ldur     w2, [x0, #0xb]
+    4b0180: b.eq     #0x4b02a4
+    4b0198: bl       #0x7d2fe8
+    4b01ac: bl       #0x4b02c0
+    4b01b0: bl       #0x7cee04
+
+========================================================================
+no_ad_watch_count_b pc=0x4b004c func=0x4b004c..0x4b00f8 size=0xac callers=1
+  callers: 0x4aff3c
+  caller-funcs: 0x4afe74
+  pool loads (2):
+    pp+0x7198 x1  global_refs=22
+    pp+0x1ab50 x1  global_refs=4
+  bools: 
+  window around focus:
+    4b004c: stp      x29, x30, [x15, #-0x10]! <<<
+    4b0050: mov      x29, x15
+    4b0054: sub      x15, x15, #0x28
+    4b0058: ldr      d0, [x27, #0x7198] ; pp+0x7198 [22 refs]
+    4b005c: stur     x1, [x29, #-8]
+    4b0060: stur     x2, [x29, #-0x10]
+    4b0064: ldr      x16, [x26, #0x38]
+    4b0068: cmp      x15, x16
+    4b006c: b.ls     #0x4b00f0
+    4b0070: stur     d0, [x1, #0xf]
+    4b0074: mov      x16, #0x68
+    4b0078: stp      x16, x22, [x15]
+    4b007c: bl       #0x26d560
+    4b0080: stur     x0, [x29, #-0x18]
+    4b0084: bl       #0x7aa1b4
+    4b0088: ldur     x1, [x29, #-0x18]
+    4b008c: stur     w1, [x0, #7]
+    4b0090: ldur     x2, [x29, #-0x10]
+    4b0094: ldur     x3, [x2, #7]
+    4b0098: eor      x2, x3, #0xff000000
+    4b009c: ldur     w3, [x1, #0x17]
+    4b00a0: add      x3, x3, x28, lsl #32
+    4b00a4: sxtw     x2, w2
+    4b00a8: ldur     x1, [x3, #7]
+    4b00ac: str      w2, [x1, #4]
+    4b00b0: ldur     x1, [x3, #7]
+    4b00b4: add      x17, x27, #0x1a, lsl #12
+    4b00b8: ldr      s0, [x17, #0xb50] ; pp+0x1ab50 [4 refs]
+    4b00bc: str      s0, [x1, #0x10]
+    4b00c0: ldur     x1, [x29, #-8]
+    4b00c4: stur     w0, [x1, #0xb]
+    4b00c8: ldurb    w16, [x1, #-1]
+    4b00d8: b.eq     #0x4b00e0
+    4b00dc: bl       #0x829894
+    4b00ec: ret      
+    4b00f0: bl       #0x82b2fc
+    4b00f4: b        #0x4b0070
+
+========================================================================
+no_ad_watch_count_c pc=0x4b02c0 func=0x4b02c0..0x4b03cc size=0x10c callers=1
+  callers: 0x4b01ac
+  caller-funcs: 0x4b00f8
+  pool loads (0):
+  bools: 
+  window around focus:
+    4b02c0: stp      x29, x30, [x15, #-0x10]! <<<
+    4b02c4: mov      x29, x15
+    4b02c8: sub      x15, x15, #0x28
+    4b02cc: stur     x1, [x29, #-8]
+    4b02d0: stur     x2, [x29, #-0x10]
+    4b02d4: ldr      x16, [x26, #0x38]
+    4b02d8: cmp      x15, x16
+    4b02dc: b.ls     #0x4b03c4
+    4b02e0: stur     d0, [x1, #0xf]
+    4b02e4: mov      x16, #0x68
+    4b02e8: stp      x16, x22, [x15]
+    4b02ec: bl       #0x26d560
+    4b02f0: stur     x0, [x29, #-0x18]
+    4b02f4: bl       #0x7aa1b4
+    4b02f8: mov      x1, x0
+    4b02fc: ldur     x0, [x29, #-0x18]
+    4b0300: stur     w0, [x1, #7]
+    4b0304: ldur     w2, [x0, #0x17]
+    4b0308: add      x2, x2, x28, lsl #32
+    4b030c: ldur     x0, [x2, #7]
+    4b0310: mov      x3, #1
+    4b0314: str      w3, [x0, #0xc]
+    4b0318: ldur     x0, [x29, #-0x10]
+    4b031c: ldur     x3, [x0, #7]
+    4b0320: eor      x0, x3, #0xff000000
+    4b0324: mov      x3, x0
+    4b0328: sxtw     x3, w3
+    4b032c: stur     x3, [x29, #-0x10]
+    4b0330: ldur     x0, [x2, #7]
+    4b0334: str      w3, [x0, #4]
+    4b0338: mov      x0, x1
+    4b033c: ldur     x1, [x29, #-8]
+    4b0354: b.eq     #0x4b035c
+    4b0358: bl       #0x829894
+    4b0364: bl       #0x26d560
+    4b036c: bl       #0x7aa1b4
+
+========================================================================
+no_ad_watch_date_a pc=0x506c74 func=0x506c74..0x506ec4 size=0x250 callers=1
+  callers: 0x506c5c
+  caller-funcs: 0x506c30
+  pool loads (8):
+    pp+0x21428 x1  global_refs=1
+    pp+0x40 x1  global_refs=5844
+    pp+0x21430 x1  global_refs=1
+    pp+0x13de0 x1  global_refs=26
+    pp+0x21438 x1  global_refs=1
+    pp+0x5190 x1  global_refs=257
+    pp+0x1dee0 x1  global_refs=3
+    pp+0x21440 x1  global_refs=5
+  bools: 506de8 FALSE x2, 506df0 TRUE x2, 506e5c FALSE x1, 506e8c TRUE x1
+  window around focus:
+    506c74: stp      x29, x30, [x15, #-0x10]! <<<
+    506c78: mov      x29, x15
+    506c7c: sub      x15, x15, #0x50
+    506c80: stur     x1, [x29, #-8]
+    506c84: ldr      x16, [x26, #0x38]
+    506c88: cmp      x15, x16
+    506c8c: b.ls     #0x506eb0
+    506c90: mov      x1, #3
+    506c94: bl       #0x82a0d8
+    506c98: mov      x2, x0
+    506c9c: ldur     x0, [x29, #-8]
+    506ca0: stur     x2, [x29, #-0x10]
+    506ca4: stur     w0, [x2, #0xf]
+    506ca8: mov      x1, x0
+    506cac: bl       #0x50621c
+    506cb0: mov      x3, x0
+    506cb4: ldur     x2, [x29, #-0x10]
+    506cb8: stur     x3, [x29, #-0x18]
+    506cbc: stur     w0, [x2, #0x13]
+    506cc0: ldurb    w16, [x2, #-1]
+    506cc4: ldurb    w17, [x0, #-1]
+    506cc8: and      x16, x17, x16, lsr #2
+    506ccc: tst      x16, x28, lsr #32
+    506cd0: b.eq     #0x506cd8
+    506cd4: bl       #0x8298b4
+    506cd8: ldur     x0, [x3, #-1]
+    506cdc: ubfx     x0, x0, #0xc, #0x14
+    506ce0: mov      x1, x3
+    506ce4: mov      x17, #0xaf0d
+    506ce8: add      x30, x0, x17
+    506cec: ldr      x30, [x21, x30, lsl #3]
+    506cf0: blr      x30
+    506cf4: tbnz     w0, #4, #0x506d0c
+    506cfc: ldr      x0, [x0, #0x428] ; pp+0x21428 [1 refs]
+    506d08: ret      
+    506d1c: bl       #0x506ec4
+    506d30: b.eq     #0x506d3c
+
+========================================================================
+no_ad_watch_date_b pc=0x506ec4 func=0x506ec4..0x506fc8 size=0x104 callers=1
+  callers: 0x506d1c
+  caller-funcs: 0x506c74
+  pool loads (2):
+    pp+0x40 x1  global_refs=5844
+    pp+0x21440 x1  global_refs=5
+  bools: 
+  window around focus:
+    506ec4: stp      x29, x30, [x15, #-0x10]! <<<
+    506ec8: mov      x29, x15
+    506ecc: sub      x15, x15, #0x18
+    506ed0: mov      x0, x1
+    506ed4: stur     x1, [x29, #-0x10]
+    506ed8: ldr      x16, [x26, #0x38]
+    506edc: cmp      x15, x16
+    506ee0: b.ls     #0x506fb4
+    506ee4: ldur     w1, [x0, #0x17]
+    506ee8: add      x1, x1, x28, lsl #32
+    506eec: ldr      x16, [x27, #0x40] ; pp+0x40 [5844 refs]
+    506ef0: cmp      w1, w16
+    506ef4: b.eq     #0x506fbc
+    506ef8: ldur     w2, [x0, #0x13]
+    506efc: add      x2, x2, x28, lsl #32
+    506f00: stur     x2, [x29, #-8]
+    506f04: ldur     x3, [x2, #0x8b]
+    506f08: sbfx     x4, x1, #1, #0x1f
+    506f0c: tbz      w1, #0, #0x506f14
+    506f10: ldur     x4, [x1, #7]
+    506f14: cmp      x4, x3
+    506f18: b.eq     #0x506f2c
+    506f1c: mov      x0, #-1
+    506f20: mov      x15, x29
+    506f24: ldp      x29, x30, [x15], #0x10
+    506f28: ret      
+    506f2c: mov      x1, x0
+    506f30: bl       #0x50621c
+    506f34: ldur     x1, [x0, #-1]
+    506f38: ubfx     x1, x1, #0xc, #0x14
+    506f3c: str      x0, [x15]
+    506f40: mov      x0, x1
+    506f50: blr      x30
+    506f5c: tbnz     x2, #0x3f, #0x506f74
+    506f64: tbz      w0, #0, #0x506f6c
+    506f70: b.lt     #0x506f84
+    506f80: ret      
+
+========================================================================
+local_no_ad_time_a pc=0x535404 func=0x535404..0x5354bc size=0xb8 callers=0
+  pool loads (3):
+    pp+0xf050 x1  global_refs=2
+    pp+0xf058 x1  global_refs=1
+    pp+0x2c68 x1  global_refs=10
+  bools: 
+  window around focus:
+    535404: stp      x29, x30, [x15, #-0x10]! <<<
+    535408: mov      x29, x15
+    53540c: sub      x15, x15, #0x10
+    535410: mov      x4, x1
+    535414: mov      x3, x2
+    535418: stur     x1, [x29, #-8]
+    53541c: stur     x2, [x29, #-0x10]
+    535420: ldr      x16, [x26, #0x38]
+    535424: cmp      x15, x16
+    535428: b.ls     #0x5354b4
+    53542c: mov      x0, x3
+    535430: mov      x2, x22
+    535434: mov      x1, x22
+    535438: mov      x4, #0x3b
+    53543c: tbz      w0, #0, #0x535448
+    535440: ldur     x4, [x0, #-1]
+    535444: ubfx     x4, x4, #0xc, #0x14
+    535448: sub      x4, x4, #0xe58
+    53544c: cmp      x4, #0xeb
+    535450: b.ls     #0x535468
+    535454: add      x8, x27, #0xf, lsl #12
+    535458: ldr      x8, [x8, #0x50] ; pp+0xf050 [2 refs]
+    53545c: add      x3, x27, #0xf, lsl #12
+    535460: ldr      x3, [x3, #0x58] ; pp+0xf058 [1 refs]
+    535464: bl       #0x828f08
+    535468: ldur     x0, [x29, #-0x10]
+    53546c: ldur     x1, [x29, #-8]
+    535470: stur     w0, [x1, #0x17]
+    535474: ldurb    w16, [x1, #-1]
+    535478: ldurb    w17, [x0, #-1]
+    53547c: and      x16, x17, x16, lsr #2
+    535480: tst      x16, x28, lsr #32
+    535484: b.eq     #0x53548c
+    535488: bl       #0x829894
+    535494: ldr      x16, [x27, #0x2c68] ; pp+0x2c68 [10 refs]
+    53549c: b.ne     #0x5354a4
+    5354a0: bl       #0x7ef358
+    5354b0: ret      
+    5354b4: bl       #0x82b27c
+    5354b8: b        #0x53542c
+
+========================================================================
+local_no_ad_time_b pc=0x5352dc func=0x5352dc..0x535404 size=0x128 callers=1
+  callers: 0x5352bc
+  caller-funcs: 0x535184
+  pool loads (5):
+    pp+0x1a678 x2  global_refs=3
+    pp+0x1a680 x1  global_refs=1
+    pp+0x1a690 x1  global_refs=1
+    pp+0x2c68 x1  global_refs=10
+  bools: 
+  window around focus:
+    5352dc: stp      x29, x30, [x15, #-0x10]! <<<
+    5352e0: mov      x29, x15
+    5352e4: sub      x15, x15, #0x18
+    5352e8: mov      x4, x1
+    5352ec: mov      x3, x2
+    5352f0: stur     x1, [x29, #-8]
+    5352f4: stur     x2, [x29, #-0x10]
+    5352f8: ldr      x16, [x26, #0x38]
+    5352fc: cmp      x15, x16
+    535300: b.ls     #0x5353f8
+    535304: mov      x0, x3
+    535308: mov      x2, x22
+    53530c: mov      x1, x22
+    535310: mov      x4, #0x3b
+    535314: tbz      w0, #0, #0x535320
+    535318: ldur     x4, [x0, #-1]
+    53531c: ubfx     x4, x4, #0xc, #0x14
+    535320: sub      x4, x4, #0xf45
+    535324: cmp      x4, #0x4c
+    535328: b.ls     #0x535340
+    53532c: add      x8, x27, #0x1a, lsl #12
+    535330: ldr      x8, [x8, #0x678] ; pp+0x1a678 [3 refs]
+    535334: add      x3, x27, #0x1a, lsl #12
+    535338: ldr      x3, [x3, #0x680] ; pp+0x1a680 [1 refs]
+    53533c: bl       #0x828f08
+    535340: ldur     x3, [x29, #-8]
+    535344: ldur     w4, [x3, #0x17]
+    535348: add      x4, x4, x28, lsl #32
+    53534c: stur     x4, [x29, #-0x18]
+    535350: cmp      w4, w22
+    535354: b.eq     #0x535400
+    535358: mov      x0, x4
+    535374: b.ls     #0x53538c
+    53537c: ldr      x8, [x8, #0x678] ; pp+0x1a678 [3 refs]
+    535384: ldr      x3, [x3, #0x690] ; pp+0x1a690 [1 refs]
+    535388: bl       #0x828f08
+
+========================================================================
+local_no_ad_time_c pc=0x5354bc func=0x5354bc..0x535628 size=0x16c callers=0
+  pool loads (5):
+    pp+0xf068 x1  global_refs=1
+    pp+0xf070 x1  global_refs=1
+    pp+0xbed0 x1  global_refs=2
+    pp+0xf080 x1  global_refs=1
+    pp+0x2c68 x1  global_refs=10
+  bools: 
+  window around focus:
+    5354bc: stp      x29, x30, [x15, #-0x10]! <<<
+    5354c0: mov      x29, x15
+    5354c4: sub      x15, x15, #0x20
+    5354c8: mov      x4, x1
+    5354cc: mov      x3, x2
+    5354d0: stur     x1, [x29, #-8]
+    5354d4: stur     x2, [x29, #-0x10]
+    5354d8: ldr      x16, [x26, #0x38]
+    5354dc: cmp      x15, x16
+    5354e0: b.ls     #0x535618
+    5354e4: mov      x0, x3
+    5354e8: mov      x2, x22
+    5354ec: mov      x1, x22
+    5354f0: mov      x4, #0x3b
+    5354f4: tbz      w0, #0, #0x535500
+    5354f8: ldur     x4, [x0, #-1]
+    5354fc: ubfx     x4, x4, #0xc, #0x14
+    535500: sub      x4, x4, #0xf93
+    535504: cmp      x4, #0xf3
+    535508: b.ls     #0x535520
+    53550c: add      x8, x27, #0xf, lsl #12
+    535510: ldr      x8, [x8, #0x68] ; pp+0xf068 [1 refs]
+    535514: add      x3, x27, #0xf, lsl #12
+    535518: ldr      x3, [x3, #0x70] ; pp+0xf070 [1 refs]
+    53551c: bl       #0x828f08
+    535520: ldur     x0, [x29, #-0x10]
+    535524: ldur     x3, [x29, #-8]
+    535528: stur     w0, [x3, #0x17]
+    53552c: ldurb    w16, [x3, #-1]
+    535530: ldurb    w17, [x0, #-1]
+    535534: and      x16, x17, x16, lsr #2
+    535538: tst      x16, x28, lsr #32
+    53553c: b.eq     #0x535544
+    535540: bl       #0x8298d4
+    535554: b.eq     #0x535620
+    535568: b.eq     #0x535624
+
+========================================================================
+showRewardedVideo_a pc=0x523be4 func=0x523be4..0x523e14 size=0x230 callers=1
+  callers: 0x523bcc
+  caller-funcs: 0x523ba8
+  pool loads (3):
+    pp+0x40 x1  global_refs=5844
+    pp+0x5970 x1  global_refs=40
+    pp+0x59a8 x1  global_refs=21
+  bools: 523dcc FALSE x0, 523dd4 TRUE x0
+  window around focus:
+    523be4: stp      x29, x30, [x15, #-0x10]! <<<
+    523be8: mov      x29, x15
+    523bec: sub      x15, x15, #0x18
+    523bf0: mov      x3, x1
+    523bf4: stur     x1, [x29, #-0x10]
+    523bf8: stur     x2, [x29, #-0x18]
+    523bfc: ldr      x16, [x26, #0x38]
+    523c00: cmp      x15, x16
+    523c04: b.ls     #0x523e04
+    523c08: ldur     w0, [x3, #0x37]
+    523c0c: add      x0, x0, x28, lsl #32
+    523c10: cmp      w0, w22
+    523c14: b.ne     #0x523c20
+    523c18: mov      x4, x22
+    523c1c: b        #0x523c2c
+    523c20: ldur     w1, [x0, #0x37]
+    523c24: add      x1, x1, x28, lsl #32
+    523c28: mov      x4, x1
+    523c2c: stur     x4, [x29, #-8]
+    523c30: ldur     x0, [x2, #-1]
+    523c34: ubfx     x0, x0, #0xc, #0x14
+    523c38: mov      x1, x2
+    523c3c: sub      x30, x0, #0xfff
+    523c40: ldr      x30, [x21, x30, lsl #3]
+    523c44: blr      x30
+    523c48: mov      x2, x0
+    523c4c: sbfiz    x0, x2, #1, #0x1f
+    523c50: cmp      x2, x0, asr #1
+    523c54: b.eq     #0x523c60
+    523c58: bl       #0x82b3fc
+    523c5c: stur     x2, [x0, #7]
+    523c60: mov      x1, x0
+    523c6c: b.eq     #0x523d50
+    523c74: tbz      w16, #0, #0x523ca8
+    523c84: b.ne     #0x523ca8
+    523c94: b.ne     #0x523ca8
+
+========================================================================
+showRewardedVideo_b pc=0x523e44 func=0x523e44..0x523fd8 size=0x194 callers=0
+  pool loads (4):
+    pp+0x30da0 x1  global_refs=1
+    pp+0x1a8 x1  global_refs=808
+    pp+0x30da8 x1  global_refs=1
+    pp+0x30d90 x1  global_refs=2
+  bools: 
+  window around focus:
+    523e44: stp      x29, x30, [x15, #-0x10]! <<<
+    523e48: mov      x29, x15
+    523e4c: sub      x15, x15, #0x20
+    523e50: mov      x2, x1
+    523e54: stur     x1, [x29, #-8]
+    523e58: ldr      x16, [x26, #0x38]
+    523e5c: cmp      x15, x16
+    523e60: b.ls     #0x523fc0
+    523e64: mov      x1, #1
+    523e68: bl       #0x82a0d8
+    523e6c: mov      x1, x0
+    523e70: ldur     x0, [x29, #-8]
+    523e74: stur     w0, [x1, #0xf]
+    523e78: ldr      x2, [x26, #0x68]
+    523e7c: ldr      x2, [x2, #0x1328]
+    523e80: cmp      w2, w22
+    523e84: b.eq     #0x523fc8
+    523e88: ldur     w3, [x2, #0x53]
+    523e8c: add      x3, x3, x28, lsl #32
+    523e90: stur     x3, [x29, #-0x18]
+    523e94: ldur     w4, [x3, #7]
+    523e98: add      x4, x4, x28, lsl #32
+    523e9c: mov      x2, x1
+    523ea0: stur     x4, [x29, #-0x10]
+    523ea4: add      x1, x27, #0x30, lsl #12
+    523ea8: ldr      x1, [x1, #0xda0] ; pp+0x30da0 [1 refs]
+    523eac: bl       #0x82a49c
+    523eb0: ldur     x2, [x29, #-0x10]
+    523eb4: mov      x3, x0
+    523eb8: mov      x1, x22
+    523ebc: stur     x3, [x29, #-0x10]
+    523ec0: cmp      w2, w22
+    523ec4: b.eq     #0x523ee4
+    523ed0: ldr      x8, [x27, #0x1a8] ; pp+0x1a8 [808 refs]
+    523edc: ldr      x3, [x3, #0xda8] ; pp+0x30da8 [1 refs]
+    523ee0: blr      x9
+
+========================================================================
+query pc=0x322964 func=0x322964..0x322c0c size=0x2a8 callers=1
+  callers: 0x322370
+  caller-funcs: 0x321f88
+  pool loads (3):
+    pp+0x5358 x1  global_refs=323
+    pp+0x1a8 x1  global_refs=808
+    pp+0x3db68 x1  global_refs=1
+  bools: 
+  window around focus:
+    322964: stp      x29, x30, [x15, #-0x10]! <<<
+    322968: mov      x29, x15
+    32296c: sub      x15, x15, #0x50
+    322970: mov      x3, x2
+    322974: stur     x2, [x29, #-0x30]
+    322978: stur     d0, [x29, #-0x38]
+    32297c: ldr      x16, [x26, #0x38]
+    322980: cmp      x15, x16
+    322984: b.ls     #0x322bd8
+    322988: ldur     w4, [x3, #7]
+    32298c: add      x4, x4, x28, lsl #32
+    322990: stur     x4, [x29, #-0x28]
+    322994: ldur     w0, [x3, #0xb]
+    322998: sbfx     x5, x0, #1, #0x1f
+    32299c: stur     x5, [x29, #-0x20]
+    3229a0: ldr      x6, [x27, #0x5358] ; pp+0x5358 [323 refs]
+    3229a4: mov      x2, #0
+    3229a8: stur     x6, [x29, #-0x18]
+    3229ac: ldr      x16, [x26, #0x38]
+    3229b0: cmp      x15, x16
+    3229b4: b.ls     #0x322be0
+    3229b8: ldur     w0, [x3, #0xb]
+    3229bc: sbfx     x1, x0, #1, #0x1f
+    3229c0: cmp      x5, x1
+    3229c4: b.ne     #0x322bb8
+    3229c8: cmp      x2, x1
+    3229cc: b.ge     #0x322ba4
+    3229d0: mov      x0, x1
+    3229d4: mov      x1, x2
+    3229d8: cmp      x1, x0
+    3229dc: b.hs     #0x322be8
+    3229e0: ldur     w0, [x3, #0xf]
+    322a04: b.ne     #0x322a38
+    322a18: b.eq     #0x322a38
+
+========================================================================
+task-watch-main_a pc=0x50c128 func=0x50c128..0x50c378 size=0x250 callers=2
+  callers: 0x5087dc 0x75ef88
+  caller-funcs: 0x507f3c 0x75ef40
+  pool loads (13):
+    pp+0x2a0 x3  global_refs=912
+    pp+0x16ec0 x1  global_refs=1
+    pp+0x16ec8 x1  global_refs=2
+    pp+0x58 x1  global_refs=961
+    pp+0x4f0 x1  global_refs=1027
+    pp+0x1a8 x1  global_refs=808
+    pp+0x16ed0 x1  global_refs=1
+    pp+0x40 x1  global_refs=5844
+    pp+0x16b48 x1  global_refs=4
+    pp+0x5e0 x1  global_refs=97
+    pp+0x16ee0 x1  global_refs=1
+  bools: 
+  window around focus:
+    50c128: stp      x29, x30, [x15, #-0x10]! <<<
+    50c12c: mov      x29, x15
+    50c130: sub      x15, x15, #0x58
+    50c134: mov      x0, x2
+    50c138: stur     x2, [x29, #-0x18]
+    50c13c: mov      x2, x3
+    50c140: stur     x1, [x29, #-0x10]
+    50c144: stur     x3, [x29, #-0x20]
+    50c148: ldr      x16, [x26, #0x38]
+    50c14c: cmp      x15, x16
+    50c150: b.ls     #0x50c364
+    50c154: ldur     w3, [x1, #0x13]
+    50c158: add      x3, x3, x28, lsl #32
+    50c15c: stur     x3, [x29, #-8]
+    50c160: mov      x1, #1
+    50c164: bl       #0x82a0d8
+    50c168: mov      x1, x0
+    50c16c: ldur     x0, [x29, #-8]
+    50c170: stur     w0, [x1, #0xf]
+    50c174: ldur     x2, [x29, #-0x10]
+    50c178: ldur     w3, [x2, #0xf]
+    50c17c: add      x3, x3, x28, lsl #32
+    50c180: stur     x3, [x29, #-0x28]
+    50c184: cmp      w0, w22
+    50c188: b.eq     #0x50c31c
+    50c18c: cmp      w3, w22
+    50c190: b.eq     #0x50c31c
+    50c194: mov      x2, x1
+    50c198: add      x1, x27, #0x16, lsl #12
+    50c19c: ldr      x1, [x1, #0xec0] ; pp+0x16ec0 [1 refs]
+    50c1a0: bl       #0x82a49c
+    50c1a4: add      x16, x27, #0x16, lsl #12
+    50c1a8: ldr      x16, [x16, #0xec8] ; pp+0x16ec8 [2 refs]
+    50c1b8: ldr      x4, [x27, #0x58] ; pp+0x58 [961 refs]
+    50c1bc: bl       #0x403be8
+    50c1c4: ldr      x4, [x27, #0x4f0] ; pp+0x4f0 [1027 refs]
+    50c1c8: bl       #0x3985e8
+    50c1d8: ldr      x4, [x27, #0x2a0] ; pp+0x2a0 [912 refs]
+    50c1dc: bl       #0x509070
+
+========================================================================
+task-watch-main_b pc=0x50c024 func=0x50c024..0x50c05c size=0x38 callers=0
+  pool loads (0):
+  bools: 
+  window around focus:
+    50c024: stp      x29, x30, [x15, #-0x10]! <<<
+    50c028: mov      x29, x15
+    50c02c: sub      x15, x15, #8
+    50c030: ldr      x0, [x29, #0x10]
+    50c034: ldur     w1, [x0, #0x17]
+    50c038: add      x1, x1, x28, lsl #32
+    50c03c: ldr      x16, [x26, #0x38]
+    50c040: cmp      x15, x16
+    50c044: b.ls     #0x50c0c0
+    50c048: ldur     w0, [x1, #0xf]
+    50c04c: add      x0, x0, x28, lsl #32
+    50c050: ldur     x9, [x0, #7]
+    50c054: mov      x19, x29
+    50c058: mov      x24, x22
+
+========================================================================
+completed_count_a pc=0x52dff4 func=0x52dff4..0x52e2d8 size=0x2e4 callers=2
+  callers: 0x52dfc0 0x76127c
+  caller-funcs: 0x52df40 0x761230
+  pool loads (14):
+    pp+0x1a8 x2  global_refs=808
+    pp+0x650 x2  global_refs=80
+    pp+0x9fb0 x1  global_refs=1
+    pp+0x33d8 x1  global_refs=30
+    pp+0x40 x1  global_refs=5844
+    pp+0x9c78 x1  global_refs=8
+    pp+0x9fb8 x1  global_refs=1
+    pp+0x9fc0 x1  global_refs=1
+    pp+0x9fd0 x1  global_refs=1
+    pp+0x9fe0 x1  global_refs=1
+    pp+0x9ff0 x1  global_refs=1
+    pp+0xa000 x1  global_refs=1
+  bools: 52e114 FALSE x0, 52e120 TRUE x2, 52e1ec TRUE x2, 52e1f0 FALSE x0, 52e200 FALSE x0, 52e20c TRUE x1
+  window around focus:
+    52dff4: stp      x29, x30, [x15, #-0x10]! <<<
+    52dff8: mov      x29, x15
+    52dffc: sub      x15, x15, #0x28
+    52e000: ldur     w0, [x4, #0xf]
+    52e004: cbnz     w0, #0x52e010
+    52e008: mov      x0, x22
+    52e00c: b        #0x52e020
+    52e010: ldur     w0, [x4, #0x17]
+    52e014: add      x1, x29, w0, sxtw #2
+    52e018: ldr      x1, [x1, #0x10]
+    52e01c: mov      x0, x1
+    52e020: stur     x0, [x29, #-8]
+    52e024: ldr      x16, [x26, #0x38]
+    52e028: cmp      x15, x16
+    52e02c: b.ls     #0x52e2d0
+    52e030: mov      x1, x0
+    52e034: mov      x2, x22
+    52e038: add      x3, x27, #9, lsl #12
+    52e03c: ldr      x3, [x3, #0xfb0] ; pp+0x9fb0 [1 refs]
+    52e040: ldr      x30, [x27, #0x33d8] ; pp+0x33d8 [30 refs]
+    52e044: ldur     x30, [x30, #7]
+    52e048: blr      x30
+    52e04c: ldr      x1, [x29, #0x20]
+    52e050: mov      x2, x0
+    52e054: ldr      x3, [x29, #0x10]
+    52e058: bl       #0x30c6a8
+    52e05c: stur     x0, [x29, #-0x10]
+    52e060: ldr      x0, [x26, #0x68]
+    52e064: ldr      x0, [x0, #0x2338]
+    52e068: ldr      x16, [x27, #0x40] ; pp+0x40 [5844 refs]
+    52e06c: cmp      w0, w16
+    52e070: b.ne     #0x52e080
+    52e078: ldr      x2, [x2, #0xc78] ; pp+0x9c78 [8 refs]
+    52e07c: bl       #0x8291c0
+    52e08c: bl       #0x6ce790
+    52e090: tbnz     w0, #4, #0x52e1e0
+    52e0a0: bl       #0x77aa78
+
+========================================================================
+completed_count_b pc=0x52df40 func=0x52df40..0x52dff4 size=0xb4 callers=2
+  callers: 0x52decc 0x57ca44
+  caller-funcs: 0x52db9c 0x57c9d4
+  pool loads (3):
+    pp+0x9fa8 x1  global_refs=1
+    pp+0x430 x1  global_refs=170
+    pp+0x58 x1  global_refs=961
+  bools: 
+  window around focus:
+    52df40: stp      x29, x30, [x15, #-0x10]! <<<
+    52df44: mov      x29, x15
+    52df48: sub      x15, x15, #0x28
+    52df4c: ldur     w0, [x4, #0xf]
+    52df50: cbnz     w0, #0x52df5c
+    52df54: mov      x1, x22
+    52df58: b        #0x52df68
+    52df5c: ldur     w0, [x4, #0x17]
+    52df60: add      x1, x29, w0, sxtw #2
+    52df64: ldr      x1, [x1, #0x10]
+    52df68: ldr      x0, [x29, #0x18]
+    52df6c: stur     x1, [x29, #-8]
+    52df70: ldr      x16, [x26, #0x38]
+    52df74: cmp      x15, x16
+    52df78: b.ls     #0x52dfec
+    52df7c: mov      x1, #1
+    52df80: bl       #0x82a0d8
+    52df84: mov      x1, x0
+    52df88: ldr      x0, [x29, #0x18]
+    52df8c: stur     w0, [x1, #0xf]
+    52df90: mov      x2, x1
+    52df94: add      x1, x27, #9, lsl #12
+    52df98: ldr      x1, [x1, #0xfa8] ; pp+0x9fa8 [1 refs]
+    52df9c: bl       #0x82a49c
+    52dfa0: mov      x1, x0
+    52dfa4: ldur     x0, [x29, #-8]
+    52dfa8: stur     w0, [x1, #0xb]
+    52dfac: ldr      x16, [x29, #0x20]
+    52dfb0: stp      x16, x0, [x15, #0x10]
+    52dfb4: ldr      x16, [x29, #0x10]
+    52dfb8: stp      x16, x1, [x15]
+    52dfbc: ldr      x4, [x27, #0x430] ; pp+0x430 [170 refs]
+    52dfc0: bl       #0x52dff4
+    52dfd8: ldr      x4, [x27, #0x58] ; pp+0x58 [961 refs]
+    52dfdc: bl       #0x30ba08
+    52dfe8: ret      
+    52dfec: bl       #0x82b27c
+    52dff0: b        #0x52df7c
+
+========================================================================
+first_reward_no_ad_time pc=0x410914 func=0x410914..0x410dd8 size=0x4c4 callers=0
+  pool loads (14):
+    pp+0x2c028 x4  global_refs=5
+    pp+0x2c158 x2  global_refs=2
+    pp+0x2c130 x1  global_refs=1
+    pp+0x2c138 x1  global_refs=1
+    pp+0xfc30 x1  global_refs=87
+    pp+0x2c148 x1  global_refs=1
+    pp+0x2c108 x1  global_refs=3
+    pp+0x2bfc8 x1  global_refs=2
+    pp+0xb878 x1  global_refs=55
+    pp+0xb748 x1  global_refs=28
+  bools: 410b64 FALSE x16, 410d10 FALSE x3, 410d6c FALSE x16
+  window around focus:
+    410914: stp      x29, x30, [x15, #-0x10]! <<<
+    410918: mov      x29, x15
+    41091c: sub      x15, x15, #0x28
+    410920: mov      x4, x1
+    410924: mov      x3, x2
+    410928: stur     x1, [x29, #-8]
+    41092c: stur     x2, [x29, #-0x10]
+    410930: ldr      x16, [x26, #0x38]
+    410934: cmp      x15, x16
+    410938: b.ls     #0x410da4
+    41093c: mov      x0, x3
+    410940: mov      x2, x22
+    410944: mov      x1, x22
+    410948: mov      x4, #0x3b
+    41094c: tbz      w0, #0, #0x410958
+    410950: ldur     x4, [x0, #-1]
+    410954: ubfx     x4, x4, #0xc, #0x14
+    410958: mov      x17, #0x1056
+    41095c: cmp      x4, x17
+    410960: b.eq     #0x410978
+    410964: add      x8, x27, #0x2c, lsl #12
+    410968: ldr      x8, [x8, #0x130] ; pp+0x2c130 [1 refs]
+    41096c: add      x3, x27, #0x2c, lsl #12
+    410970: ldr      x3, [x3, #0x138] ; pp+0x2c138 [1 refs]
+    410974: bl       #0x7c8974
+    410978: ldur     x3, [x29, #-8]
+    41097c: ldur     w2, [x3, #7]
+    410980: add      x2, x2, x28, lsl #32
+    410984: ldur     x0, [x29, #-0x10]
+    410988: mov      x1, x22
+    41098c: cmp      w2, w22
+    410990: b.eq     #0x4109b4
+    4109a0: ldr      x8, [x8, #0xc30] ; pp+0xfc30 [87 refs]
+    4109ac: ldr      x3, [x3, #0x148] ; pp+0x2c148 [1 refs]
+    4109b0: blr      x9
+    4109c4: b.eq     #0x410dac
+
+========================================================================
+local_can_use_vip_line pc=0x5f4a44 func=0x5f4a44..0x5f514c size=0x708 callers=0
+  pool loads (5):
+    pp+0x5dc8 x2  global_refs=107
+    pp+0xb6b0 x1  global_refs=8
+    pp+0xbaa0 x1  global_refs=2
+    pp+0xbaa8 x1  global_refs=2
+  bools: 
+  window around focus:
+    5f4a44: stp      x29, x30, [x15, #-0x10]! <<<
+    5f4a48: mov      x29, x15
+    5f4a4c: sub      x15, x15, #0x1f8
+    5f4a50: ldr      x16, [x26, #0x38]
+    5f4a54: cmp      x15, x16
+    5f4a58: b.ls     #0x5f5144
+    5f4a5c: ldr      x0, [x29, #0x10]
+    5f4a60: ldur     w2, [x0, #7]
+    5f4a64: add      x2, x2, x28, lsl #32
+    5f4a68: stur     x2, [x29, #-0x58]
+    5f4a6c: ldur     w3, [x0, #0xb]
+    5f4a70: add      x3, x3, x28, lsl #32
+    5f4a74: stur     x3, [x29, #-0x50]
+    5f4a78: ldur     w4, [x0, #0xf]
+    5f4a7c: add      x4, x4, x28, lsl #32
+    5f4a80: stur     x4, [x29, #-0x48]
+    5f4a84: ldur     w1, [x0, #0x13]
+    5f4a88: add      x1, x1, x28, lsl #32
+    5f4a8c: cmp      w1, w22
+    5f4a90: b.ne     #0x5f4a9c
+    5f4a94: mov      x5, x3
+    5f4a98: b        #0x5f4aa0
+    5f4a9c: mov      x5, x1
+    5f4aa0: stur     x5, [x29, #-0x40]
+    5f4aa4: ldur     w1, [x0, #0x17]
+    5f4aa8: add      x1, x1, x28, lsl #32
+    5f4aac: cmp      w1, w22
+    5f4ab0: b.ne     #0x5f4abc
+    5f4ab4: mov      x6, x4
+    5f4ab8: b        #0x5f4ac0
+    5f4abc: mov      x6, x1
+    5f4ac0: stur     x6, [x29, #-0x38]
+    5f4ae8: b.ne     #0x5f4af4
+    5f4af0: b        #0x5f4af8
+
+========================================================================
+loadSplash pc=0x5c8438 func=0x5c8438..0x5c84c0 size=0x88 callers=0
+  pool loads (0):
+  bools: 
+  window around focus:
+    5c8438: stp      x29, x30, [x15, #-0x10]! <<<
+    5c843c: mov      x29, x15
+    5c8440: ldr      x0, [x29, #0x18]
+    5c8444: ldur     w1, [x0, #0x17]
+    5c8448: add      x1, x1, x28, lsl #32
+    5c844c: ldr      x16, [x26, #0x38]
+    5c8450: cmp      x15, x16
+    5c8454: b.ls     #0x5c84a8
+    5c8458: ldur     w0, [x1, #0xf]
+    5c845c: add      x0, x0, x28, lsl #32
+    5c8460: ldur     w2, [x1, #0x13]
+    5c8464: add      x2, x2, x28, lsl #32
+    5c8468: mov      x1, x0
+    5c846c: ldr      x3, [x29, #0x10]
+    5c8470: bl       #0x5c84c0
+    5c8474: ldp      x0, x1, [x26, #0x50]
+    5c8478: add      x0, x0, #0x10
+    5c847c: cmp      x1, x0
+    5c8480: b.ls     #0x5c84b0
+    5c8484: str      x0, [x26, #0x50]
+    5c8488: sub      x0, x0, #0xf
+    5c848c: mov      x1, #0xd15c
+    5c8490: movk     x1, #3, lsl #16
+    5c8494: stur     x1, [x0, #-1]
+    5c8498: stur     d0, [x0, #7]
+    5c849c: mov      x15, x29
+    5c84a0: ldp      x29, x30, [x15], #0x10
+    5c84a4: ret      
+    5c84a8: bl       #0x82b27c
+    5c84ac: b        #0x5c8458
+    5c84b0: str      q0, [x15, #-0x10]!
+    5c84b4: bl       #0x82b0cc
+    5c84bc: b        #0x5c8498

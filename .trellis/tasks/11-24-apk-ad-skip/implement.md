@@ -2,16 +2,16 @@
 
 ## 阶段 A：静态语义恢复（当前）
 
-- [ ] A1 blutter 或等价工具恢复 libapp.so 符号（Dart 3.5.4）；产物入 `work/blutter/`
-- [ ] A2 定位：广告决策函数（splash/rewarded show 调用点）、`no_ad_watch_count` 读写、`ad/reward/progress` 上报构造、`?lzsign=` 签名构造
-- [ ] A3 确认主 API host 与 transId 来源
+- [x] A1 blutter 路线已放弃（无 MSVC，用户暂缓安装）；改走 REA MCP 直接分析 libapp.so
+- [x] A2 定位：lzsign-analyst / ad-logic-analyst 已完成（research/lzsign-analysis.md、research/ad-logic.md）
+- [x] A3 主 API host 确认：**mh.lizimh.net**（tcpdump 实验 4，见 research/dynamic-experiments.md）；transId 来源待 progress 请求样本
 - 验证：结论写入 research/，每个函数给出 libapp.so 偏移
 
 ## 阶段 B：动态验证（需要设备）
 
-- [ ] B1 `adb devices` 确认可用设备/模拟器（root 优先）
-- [ ] B2 安装原包，Frida/reFlutter 观察广告回调与 progress 请求（请求体 + lzsign 参数）
-- [ ] B3 验证每日进度判定权归属（客户端 or 服务端）
+- [x] B1 adb 已确认：MuMu `127.0.0.1:7555`（Android 12 / x86_64 / root 可用）；frida-server 17.27.4 已在 `/data/local/tmp`（与本机 frida 17.27.4 对齐，未常驻）
+- [x] B2 原包已安装 + 登录；Frida attach 被 SecShell 原生反调试拦截（spawn/attach 均静默死亡），hook-ad.js 暂不可用 → 改走 tcpdump 被动抓包（实验 4）
+- [x] B3 已证：**任务进度与章节解锁均为服务端权威**（P1 本地计数改写对照实验，见 research/dynamic-experiments.md 实验 2）→ C2 选 P2 路线或停
 - 验证：抓取样本写入 research/
 
 ## 阶段 C：补丁实现
