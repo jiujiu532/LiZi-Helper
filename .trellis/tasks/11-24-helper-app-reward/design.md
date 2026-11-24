@@ -49,7 +49,7 @@ JWT 抽取：响应 JSON 中常见键 `token` / `data.token` / `data.auth` / 顶
 1. `jnum`/`jstr` 对 query 响应 `{"code":200}` unwrap 后没有 `data` 时虽回顶层，但 progress 的 `code` 若被误读到 data 内会错；query 的 `code` 在顶层，`unwrap` 无 data 时 OK。进度循环里 `long code = jnum(r, "code")` 若 query 成功带 data 对象会读不到顶层 code → 用未 unwrap 的顶层 `code`。
 2. `userId(jwt)` 剥除非数字，改为解析 payload JSON 的 `userId`。
 3. transId 时间用 `System.currentTimeMillis()`。
-4. 冷却：`cooldown_until` 为 unix 秒，sleep `(cu-now+2)*1000`。
+4. 冷却：`cooldown_until` 为 unix 秒；期内 query 为 `code=4006`（计数不变），到期 0 秒即可下一发（observed 2026-11-25）。helper 只 sleep `(cu-now+1)*1000`；冷却已过不加 30–60s 随机等待；4006 按剩余冷却重试。
 
 ## 存储
 

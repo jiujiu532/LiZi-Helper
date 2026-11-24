@@ -3,3 +3,4 @@
 {"file": ".trellis/tasks/11-24-apk-ad-skip/research/dynamic-experiments.md", "reason": "query/progress 已验收契约（实验5）"}
 {"file": ".trellis/tasks/11-24-helper-app-reward/research/login-probe.md", "reason": "登录 HTTP 契约 observed"}
 {"file": ".trellis/tasks/11-24-helper-app-reward/research/new-account-claim.md", "reason": "新号 0/3→3/3 验收"}
+{"file": ".trellis/tasks/11-24-helper-app-reward/research/cooldown-probe.md", "reason": "服务端冷却下限：期内4006，到期0秒可打"}

@@ -22,6 +22,7 @@
 4. **补丁最小侵入**：只改达成目标所需的最小方法集；每个补丁点记录「文件路径 + 方法名 + 改动意图」，写入 research/。
 5. **服务端权威即停**：若某广告进度由服务端校验且无合法客户端路径，停止并说明，不发明补丁去对抗服务器。每日奖励例外：`GET /app/api/ad/reward/query` 已 empirically 可用伪造 transId 计数（仅认 JWT）；走独立 helper，不改原包。
 6. **辅助 App 登录**：`POST https://mh.lizimh.net/app/api/user/login`，JSON `email`+`pwd`（不是 `password`），UA 必须 `Dart/3.5 (dart:io)`，JWT 在 `data.token`，成功 `code=201`。账密/完整 JWT 不入库。
+7. **每日奖励冷却（observed 2026-11-25）**：`progress.cooldown_until` 为 unix 秒，服务端硬拦；期内 `query` 顶层 `code=4006` 且计数不变；到期后 0 秒下一发可 200。helper 只等到 `cooldown_until+1s`，不要再加 30–60s 随机等待。4006 按剩余冷却重试，不当作风控停机。
 
 ## 补丁纪律
 
