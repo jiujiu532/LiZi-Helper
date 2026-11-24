@@ -31,7 +31,32 @@
 - 其余 TLS 目的地：广告/统计 SDK（115.236.122.x、101.126.x.x、101.91.111.x、1.12.12.12 等）+ 阿里 DoH
 - 限制：TLS 加密，进度请求 body/lzsign 不可见 → 需 MITM 代理（装用户 CA）才能拿到 progress 请求原文
 
-## 后续路线
-1. 绕反调试做 Dio/onRequest hook，抓 progress 请求原文（transId、body、lzsign）→ 拼接顺序
-2. 或重放已知真实 progress 请求改参数（需要有效 lzsign 样本）
-3. 反调试绕过候选：frida-server 改名/改端口重编、或 root 下 LD_PRELOAD 方案、或 magisk hide
+## 实验 5：MITM 抓包 + transId 篡改（2026-11-24，决定性）
+
+环境：mitmproxy CA bind-mount 注入系统信任库 + iptables DNAT 443→10.0.2.2:8888（Dart dio 不走系统代理）。flow 文件 `work/mitm-flows2`。
+
+### 5.1 真实请求面（observed）
+- 全部业务请求为 **GET**，host `mh.lizimh.net`，path `app/api/*`
+- 完成上报 = `GET /app/api/ad/reward/query?transId=<32hex>_<userId>_<毫秒戳>&lzsign=<32hex>&t=<秒>`
+- 查询 = `GET /app/api/ad/reward/progress?lzsign=<32hex>&t=<秒>`
+- 响应 query 成功 = `{"code":200}`；错中段（userId 不匹配）= `{"code":4006}` HTTP 400
+- progress 数据：completed_count / cooldown_until / daily_limit=3 / minutes=30 / remaining_seconds / reward_date
+
+### 5.2 篡改结果（observed）
+| 请求 | 响应 | progress 变化 |
+|---|---|---|
+| 真实 transId（广告1真实上报） | 200 | 0→1 |
+| 伪造 transId `000…0_17530270_…` | 200 | （与广告2混叠） |
+| 伪造 transId `deadbeef…_17530270_…`（真实 userId 段） | 200 | **→3/3（当天第3个广告从未看过）** |
+| 重放已知真实 transId | 200 | **不 +1**（服务端按 transId 去重） |
+| 无 Authorization | 401 | - |
+
+### 5.3 结论
+1. **query 端点不校验 transId 与真实广告的对应关系**——合法格式的伪造 transId（32hex_userId_毫秒）即可 +1；userId 段错误返回 4006（服务端按 JWT/userId 校验 transId 第二段）。
+2. lzsign / appsign256 / t 对该端点**均未生效**（不带签名也 200）——服务端仅认 Authorization JWT。
+3. transId 服务端去重：同一 transId 重复 query 不再计数。
+4. 广告2 计数时客户端无 query 流量 → GDT SSV（服务端侧回调）存在，但**与伪造计数无关**——query 端点本身就是计数入口。
+5. 置信度注记：daily_limit=3 封顶使「广告2是否经 SSV 也计了数」无法完全区分，但 1→3 期间恰有 2 次伪造 query、第 3 个广告从未看过 → **伪造 query 可 +1 为高置信结论**；建议明日 reward_date 重置后用 0/3 账号做一次干净复测（伪造→0/3 变 1/3）再最终确认。
+
+### 5.4 对 C2 的含义
+自动完成 = PC 侧脚本：读 JWT → 循环 GET query（伪造 transId，注意 userId 段用真实值）→ 每次间隔 > cooldown → 达 daily_limit 停。不需要 hook、不需要改包、不需要 lzsign。

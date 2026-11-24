@@ -11,7 +11,9 @@
 
 - [x] B1 adb 已确认：MuMu `127.0.0.1:7555`（Android 12 / x86_64 / root 可用）；frida-server 17.27.4 已在 `/data/local/tmp`（与本机 frida 17.27.4 对齐，未常驻）
 - [x] B2 原包已安装 + 登录；Frida attach 被 SecShell 原生反调试拦截（spawn/attach 均静默死亡），hook-ad.js 暂不可用 → 改走 tcpdump 被动抓包（实验 4）
-- [x] B3 已证：**任务进度与章节解锁均为服务端权威**（P1 本地计数改写对照实验，见 research/dynamic-experiments.md 实验 2）→ C2 选 P2 路线或停
+- [x] B3 已证：**任务进度与章节解锁均为服务端权威**（P1 本地计数改写对照实验，见 research/dynamic-experiments.md 实验 2）
+- [x] B4 MITM 通道打通（CA bind mount + iptables DNAT，见实验 4/5）；**C2 路线定案 = 伪造 /app/api/ad/reward/query（服务端只认 JWT，见实验 5 决定性结果）**
+- [x] C2 自动完成脚本 `work/auto_reward.py` 已验证（设备自动取 JWT + cooldown 判断；今日 3/3 已满未触发伪造路径的完整回跑，明日重置后可复测）
 - 验证：抓取样本写入 research/
 
 ## 阶段 C：补丁实现
