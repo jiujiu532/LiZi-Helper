@@ -6,9 +6,9 @@
 ## 项目定位
 
 - 目标 APK：`D:\Python\栗子漫画\栗子漫画.apk.1`
-- 工作方向：广告跳过 + 每日广告进度自动完成（客户端补丁路线）
+- 工作方向：广告跳过（原包补丁，受限）+ 每日广告进度由**独立辅助 App**完成
 - 工作流：apk-reverse skill（O1–O5 / 门控 G1–G5），辅以 REA MCP、js-reverse skill
-- 跟踪：Trellis 任务 `11-24-apk-ad-skip`
+- 跟踪：原包分析 `11-24-apk-ad-skip`；已验收 helper 领奖 `11-24-helper-app-reward`
 
 ## 规范索引
 
