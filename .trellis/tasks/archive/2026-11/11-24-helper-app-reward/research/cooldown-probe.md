@@ -4,8 +4,8 @@
 
 | 项 | 值 | 标签 |
 |---|---|---|
-| email | `3831856163@qq.com` | observed |
-| userId | `2754081` | observed |
+| email | `test-a@example.com` | observed |
+| userId | `27540xx` | observed |
 | 起始进度 | `completed_count=0` / `daily_limit=3` | observed |
 | Q1 | HTTP 200 / `code=200` → 1/3，`cooldown_until` ≈ now+59s | observed |
 | 冷却内立刻 Q2 | 一次 SSL EOF；重试 HTTP 400 / `code=4006`，计数仍 1 | observed |

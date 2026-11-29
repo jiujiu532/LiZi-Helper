@@ -8,11 +8,11 @@
 
 | email（仅本地号段） | HTTP | code | msg | jwt | userId | 标签 |
 |---|---|---|---|---|---|---|
-| `399534474@qq.com` | 400 | 400 | 用户不存在 | 无 | — | observed |
-| `2381144983@qq.com` | 200 | 201 | Success | 148 | 2774705 | observed |
-| `3880097768@qq.com` | 200 | 201 | Success | 148 | 2774692 | observed |
-| `3831856163@qq.com` | 400 | 400 | 密码错误 | 无 | — | observed |
-| `3977234273@qq.com` | 200 | 201 | Success | 148 | 2774286 | observed |
+| `test-e@example.com` | 400 | 400 | 用户不存在 | 无 | — | observed |
+| `test-b@example.com` | 200 | 201 | Success | 148 | 27747xx | observed |
+| `test-c@example.com` | 200 | 201 | Success | 148 | 27746xx | observed |
+| `test-a@example.com` | 400 | 400 | 密码错误 | 无 | — | observed |
+| `test-d@example.com` | 200 | 201 | Success | 148 | 27742xx | observed |
 
 可用号 **3**。5 路并发本轮做不了。
 

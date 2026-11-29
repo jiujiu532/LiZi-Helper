@@ -31,7 +31,7 @@
 - `code` = **201**
 - `msg` = `Success`
 - JWT 路径：**`data.token`**（字符串，`eyJ` 开头，本样本长度 148）
-- `data.id` = **2746230**（与 JWT payload `userId` 一致，HS512 `{userId}`）
+- `data.id` = **27462xx**（与 JWT payload `userId` 一致，HS512 `{userId}`）
 - 同层其它键：`data.email`, `data.nickname`, `data.qq`, `data.group_id`, `data.group_name`, `data.vip_expire_at`, `data.likes`
 
 Helper 抽取：`JSONObject.getJSONObject("data").getString("token")`，以 `eyJ` 校验。
@@ -119,4 +119,4 @@ AOT 静态旁证（inferred，非本探针）：`new_pwd`/`old_pwd` 与改密字
 - Cloudflare 对非 Dart UA 返回 1010；其它 UA 是否放行 unknown。
 - 验证码触发条件 unknown；实现侧需能识别响应里出现 `captcha_id` 时不要当普通密码错误。
 - MITM 历史 dump（`work/mitm-flows*`）**没有** `/app/api/user/login` 样本；契约以本探针为准。
-- 未把密码或完整 JWT 写入本文件。userId **2746230** 可记录。
+- 未把密码或完整 JWT 写入本文件。userId **27462xx** 可记录。

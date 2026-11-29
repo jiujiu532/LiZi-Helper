@@ -2,7 +2,7 @@
 
 ## 环境
 - MuMu `127.0.0.1:7555`（Android 12, x86_64+ARM翻译, root）, frida-server 17.27.4 @ /data/local/tmp（未常驻时 frida-ps 仍可用）
-- 原包 com.hbsclj.uth v1.1.7 已安装；账号「久菜不闲」（已看完3广告）+ 新账号（0/3，userId 2746230）
+- 原包 com.hbsclj.uth v1.1.7 已安装；账号「久菜不闲」（已看完3广告）+ 新账号（0/3，userId 27462xx）
 
 ## 实验 1：Frida attach
 - spawn 模式：SecShell AP 类初始化在 Binder 线程崩（Looper 未 prepare）——壳不兼容 spawn
@@ -22,7 +22,7 @@
 ## 实验 3：登录态与 SP
 - flutter.auth = JWT (HS512, userId 字段) —— 服务端身份
 - 重写 SP 时丢失 auth 会导致登出；base64 重写时保留可维持登录
-- JWT payload 仅 {userId: 2746230}，无进度字段 → 进度必在服务端 DB
+- JWT payload 仅 {userId: 27462xx}，无进度字段 → 进度必在服务端 DB
 
 ## 实验 4：tcpdump 被动抓包（work/lizi.pcap，459KB / 1044 包）
 - 抓取场景：新账号（0/3）冷启动 + 进任务中心，未看广告（无 progress 请求样本）

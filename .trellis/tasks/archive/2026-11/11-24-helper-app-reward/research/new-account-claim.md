@@ -4,8 +4,8 @@
 
 | 项 | 值 | 标签 |
 |---|---|---|
-| email | `3831856163@qq.com` | observed |
-| userId | `2754081` | observed |
+| email | `test-a@example.com` | observed |
+| userId | `27540xx` | observed |
 | 登录 | `POST /app/api/user/login` → `code=201` | observed |
 | 领取前 progress | `completed_count=0` / `daily_limit=3` / `remaining_count=3` | observed |
 | App 路径 | 模拟器手动输入账密 →「登录并领取」 | observed |
