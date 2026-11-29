@@ -5,8 +5,8 @@ import '../native/helper_channel.dart';
 import '../theme.dart';
 import 'backup_page.dart';
 import 'lanes_page.dart';
-import 'page_wipe.dart';
-import 'paper_chrome.dart';
+import 'widgets/page_wipe.dart';
+import 'widgets/paper_chrome.dart';
 import 'schedule_page.dart';
 
 /// 设置枢纽：定时、线程、备份、关于、赞助与反馈。

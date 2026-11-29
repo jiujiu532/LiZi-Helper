@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/literature_quote.dart';
 import '../theme.dart';
-import 'heatmap.dart';
-import 'lizi_motion.dart';
-import 'confetti.dart';
-import 'paper_chrome.dart';
+import 'widgets/heatmap.dart';
+import 'widgets/lizi_motion.dart';
+import 'widgets/confetti.dart';
+import 'widgets/paper_chrome.dart';
 
 /// 首页三态。数据由上层注入，本页不访问 MethodChannel / HTTP。
 /// 上层对接 channel `lizi/helper` 与事件流 `lizi/claimEvents` 后，

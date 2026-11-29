@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_shell.dart';
 import 'theme.dart';
-import 'ui/heatmap.dart';
-import 'ui/paper_chrome.dart';
+import 'ui/widgets/heatmap.dart';
+import 'ui/widgets/paper_chrome.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();

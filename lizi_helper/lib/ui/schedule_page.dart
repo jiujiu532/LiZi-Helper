@@ -6,8 +6,8 @@ import '../data/store.dart';
 import '../models.dart';
 import '../native/helper_channel.dart';
 import '../theme.dart';
-import 'paper_chrome.dart';
-import 'paper_icons.dart';
+import 'widgets/paper_chrome.dart';
+import 'widgets/paper_icons.dart';
 
 /// 方案 B：默关；每天 HH:mm 或每隔 N 分钟（N≥30）。本页不领奖。
 class SchedulePage extends StatefulWidget {

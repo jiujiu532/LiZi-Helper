@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:lizi_helper/main.dart';
 import 'package:lizi_helper/theme.dart';
-import 'package:lizi_helper/ui/paper_chrome.dart';
+import 'package:lizi_helper/ui/widgets/paper_chrome.dart';
 
 void main() {
   testWidgets('提示钉在屏幕上半，不贴底栏', (tester) async {

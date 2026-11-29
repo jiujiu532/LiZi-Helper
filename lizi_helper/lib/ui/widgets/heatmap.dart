@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../../theme.dart';
 import 'lizi_motion.dart';
 
 /// 当前外观，由 [MyApp] 注入。

@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 import '../theme.dart';
-import 'lizi_motion.dart';
-import 'paper_chrome.dart';
+import 'widgets/lizi_motion.dart';
+import 'widgets/paper_chrome.dart';
 
 /// 设置 Nested：保险箱式转盘选并发路数。枢纽叫「线程」。
 class LanesPage extends StatefulWidget {

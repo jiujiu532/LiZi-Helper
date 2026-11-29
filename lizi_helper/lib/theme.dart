@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'ui/lizi_motion.dart';
+import 'ui/widgets/lizi_motion.dart';
 
 /// 热力图色阶。壳层始终是纸面墨绿，不跟 Forui / 高饱和 Material 走。
 class LiziPalette {

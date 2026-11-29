@@ -3,10 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../models.dart';
 import '../theme.dart';
-import 'confetti.dart';
+import 'widgets/confetti.dart';
 import 'home_page.dart';
-import 'lizi_motion.dart';
-import 'paper_chrome.dart';
+import 'widgets/lizi_motion.dart';
+import 'widgets/paper_chrome.dart';
 
 enum _StatusFilter { all, current, hasToken, noToken, todayFull }
 

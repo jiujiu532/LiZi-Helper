@@ -10,9 +10,9 @@ import 'theme.dart';
 import 'ui/accounts_page.dart';
 import 'ui/history_page.dart';
 import 'ui/home_page.dart';
-import 'ui/paper_chrome.dart';
-import 'ui/paper_dock.dart';
-import 'ui/paper_icons.dart';
+import 'ui/widgets/paper_chrome.dart';
+import 'ui/widgets/paper_dock.dart';
+import 'ui/widgets/paper_icons.dart';
 import 'ui/settings_page.dart';
 
 /// 底栏壳：首页 / 账号 / 历史 / 设置。

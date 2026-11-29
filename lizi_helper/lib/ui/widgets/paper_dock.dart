@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme.dart';
+import '../../theme.dart';
 import 'lizi_motion.dart';
 import 'paper_icons.dart';
 

@@ -4,9 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../models.dart';
 import '../theme.dart';
-import 'heatmap.dart';
+import 'widgets/heatmap.dart';
 import 'home_page.dart';
-import 'paper_chrome.dart';
+import 'widgets/paper_chrome.dart';
 
 /// 历史：近 14 日成功次数 + 会话。日志从右上角圆钮打开。
 class HistoryPage extends StatefulWidget {

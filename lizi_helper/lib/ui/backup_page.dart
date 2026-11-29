@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../data/webdav_client.dart';
 import '../theme.dart';
-import 'paper_chrome.dart';
-import 'paper_icons.dart';
+import 'widgets/paper_chrome.dart';
+import 'widgets/paper_icons.dart';
 
 /// 本地 JSON 导入导出 + WebDAV。文件不写入仓库。
 class BackupPage extends StatefulWidget {
