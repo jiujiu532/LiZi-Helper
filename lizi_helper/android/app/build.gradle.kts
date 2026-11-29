@@ -12,7 +12,7 @@ android {
     signingConfigs {
         create("lizi") {
             // keystore 在 gitignore 的 work/ 下，不入库
-            storeFile = file("D:/Python/LiZi/work/lizi-test.keystore")
+            storeFile = file("D:/Python/LiZi/tools/lizi-test.keystore")
             storePassword = "lizi123456"
             keyAlias = "lizi"
             keyPassword = "lizi123456"
