@@ -1,0 +1,4 @@
+{"file": ".trellis/spec/apk-analysis.md", "reason": "对照 UA 与 query 字段未被改"}
+{"file": ".trellis/tasks/11-26-helper-ui-claim-pool/prd.md", "reason": "AC1–AC8"}
+{"file": ".trellis/tasks/11-26-helper-ui-claim-pool/design.md", "reason": "路架与禁止线程文案"}
+{"file": ".trellis/tasks/11-26-helper-ui-claim-pool/research/concurrency-probe.md", "reason": "W=2/3 与实测一致"}

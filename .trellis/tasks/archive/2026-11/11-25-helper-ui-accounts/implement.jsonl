@@ -1,0 +1,7 @@
+{"file": ".trellis/spec/apk-analysis.md", "reason": "登录/领奖契约、helper 边界、禁止改原包"}
+{"file": ".trellis/spec/index.md", "reason": "工作区定位：独立辅助 App"}
+{"file": ".trellis/tasks/11-25-helper-app-ui/research/java-inventory.md", "reason": "Java helper 入口、SP、HTTP、定时盘点"}
+{"file": ".trellis/tasks/11-25-helper-app-ui/research/flutter-scheduling.md", "reason": "方案 B 定时与 FGS"}
+{"file": ".trellis/tasks/11-25-helper-app-ui/research/keep-java-vs-dart.md", "reason": "HTTP 迁 Dart"}
+{"file": ".trellis/tasks/archive/2026-11/11-24-helper-app-reward/research/login-probe.md", "reason": "登录 observed 契约"}
+{"file": ".trellis/tasks/archive/2026-11/11-24-helper-app-reward/research/cooldown-probe.md", "reason": "4006 冷却"}

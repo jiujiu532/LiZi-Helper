@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>历史页 · 图表与会话</title>
+<style>
+  :root {
+    --paper: #F4F3EF; --cream: #FDFCFA; --milk: #FEFDF8;
+    --ink: #181818; --muted: #646B62; --hair: #D8DBD5; --sage: #607D71;
+    --heat1: #B7C9BE; --heat2: #7A9A88; --heat3: #2F4A3F;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #E8E6DF; color: var(--ink);
+    font-family: "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif; }
+  body { padding: 28px 20px 90px; }
+  header.page { max-width: 1320px; margin: 0 auto 18px; }
+  header.page h1 { margin: 4px 0 0; font-size: 22px; letter-spacing: -.4px; }
+  .code { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1.2px; font-size: 10px; color: var(--muted); }
+  .lead { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; max-width: 72ch; }
+  .sec-title { max-width: 1320px; margin: 28px auto 10px; font-size: 13px; letter-spacing: 1.6px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .grid { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .phone { background: var(--paper); border: 1px solid #C9CCC4; border-radius: 22px; padding: 16px 14px 18px; min-height: 420px; }
+  .mast { font-size: 18px; font-weight: 800; letter-spacing: -.4px; }
+  .mast small { display: block; font-size: 9px; letter-spacing: 1.1px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 500; margin-top: 2px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 10px; }
+  .chip { border: 1px solid var(--hair); background: var(--cream); border-radius: 999px; padding: 5px 10px; font-size: 11px; }
+  .chip.on { background: var(--ink); color: var(--milk); border-color: var(--ink); }
+  .card { background: var(--cream); border: 1px solid var(--hair); border-radius: 8px; padding: 12px; }
+  .pick { appearance: none; width: 100%; margin-top: 10px; border: 1px solid var(--hair); background: var(--cream); border-radius: 8px; padding: 11px 12px; text-align: left; cursor: pointer; font: inherit; }
+  .pick.sel { background: var(--sage); color: #FEFDF8; border-color: var(--sage); }
+  .pick b { display: block; font-size: 14px; }
+  .pick span { display: block; margin-top: 3px; font-size: 12px; line-height: 1.4; opacity: .85; }
+  .banner { max-width: 1320px; margin: 16px auto 0; padding: 12px 16px; border: 1px dashed #B8BDB4; border-radius: 8px; color: var(--muted); font-size: 13px; }
+  .note { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  svg { display: block; width: 100%; }
+  .spark { display: grid; grid-template-columns: 1fr 92px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--hair); }
+  .spark:last-child { border-bottom: 0; }
+  .spark .em { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .heat { display: grid; grid-template-columns: 92px repeat(7, 1fr); gap: 4px; align-items: center; font-size: 10px; }
+  .heat .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .cell { height: 16px; border-radius: 3px; background: #E7EBE6; }
+  .cell.n1 { background: var(--heat1); }
+  .cell.n2 { background: var(--heat2); }
+  .cell.n3 { background: var(--sage); }
+  .row { display: flex; justify-content: space-between; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--hair); font-size: 13px; }
+  .row:last-child { border-bottom: 0; }
+  .muted { color: var(--muted); font-size: 11px; }
+  .dayh { font-size: 11px; letter-spacing: .4px; color: var(--muted); margin: 10px 0 4px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .ok { font-weight: 700; }
+  table.sess { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.sess th { text-align: left; color: var(--muted); font-weight: 500; padding: 4px 0 8px; font-size: 11px; }
+  table.sess td { padding: 8px 6px 8px 0; border-top: 1px solid var(--hair); vertical-align: top; }
+  .acc-h { font-size: 13px; font-weight: 700; margin: 10px 0 4px; }
+</style>
+</head>
+<body>
+<header class="page">
+  <div class="code">HISTORY / OPTIONS</div>
+  <h1>图表叠线，和会话列表</h1>
+  <p class="lead">各号每天几乎都是 0 或 1 次，折线会完全重合。下面先选图表，再选会话。会话一律用完整邮箱，不再脱敏。点卡片或回复「图表字母 + 会话字母」，例如 <b>B + 2</b>。</p>
+</header>
+
+<div class="sec-title">CHART · 近两周</div>
+<div class="grid" id="charts"></div>
+
+<div class="sec-title">SESSIONS · 会话</div>
+<div class="grid" id="sessions"></div>
+
+<div class="banner" id="choice">还没选。图表 A–D，会话 1–4。</div>
+
+<script>
+const days = ["13","16","19","22","25","26"];
+const acc = [
+  { id:"a", mail:"2713775792@qq.com", short:"2713…792", pts:[0,0,0,0,0,1] },
+  { id:"b", mail:"3310304135@qq.com", short:"3310…135", pts:[0,0,0,0,0,1] },
+  { id:"c", mail:"3852118989@qq.com", short:"3852…989", pts:[0,0,0,0,0,1] },
+];
+const colors = ["#607D71","#7A9A88","#2F4A3F"];
+
+function lineSvg(offset=false) {
+  const w=320,h=120, pad=22;
+  let paths="";
+  acc.forEach((a,i)=>{
+    const dy = offset ? (i-1)*6 : 0;
+    const pts = a.pts.map((v,xi)=>{
+      const x = pad + xi*(w-pad*2)/(a.pts.length-1);
+      const y = h-18 - v*70 + dy;
+      return `${x},${y}`;
+    }).join(" ");
+    paths += `<polyline fill="none" stroke="${colors[i]}" stroke-width="1.8" points="${pts}"/>`;
+  });
+  const labels = days.map((d,i)=>{
+    const x = pad + i*(w-pad*2)/(days.length-1);
+    return `<text x="${x}" y="${h-4}" text-anchor="middle" font-size="9" fill="#646B62">${i===0||i===days.length-1||i%2===0?'11/'+d:''}</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${w} ${h}">${paths}<text x="8" y="14" font-size="9" fill="#646B62">1</text><text x="8" y="${h-20}" font-size="9" fill="#646B62">0</text>${labels}</svg>`;
+}
+
+function stackedSvg() {
+  const w=320,h=120, pad=22, n=days.length;
+  let bars="";
+  days.forEach((_,xi)=>{
+    const x = pad + xi*(w-pad*2)/(n-1) - 6;
+    let y = h-18;
+    acc.forEach((a,i)=>{
+      const v = a.pts[xi];
+      if (!v) return;
+      const bh = 28;
+      y -= bh;
+      bars += `<rect x="${x}" y="${y}" width="12" height="${bh}" fill="${colors[i]}"/>`;
+    });
+  });
+  return `<svg viewBox="0 0 ${w} ${h}">${bars}<text x="8" y="14" font-size="9" fill="#646B62">3</text><text x="8" y="${h-20}" font-size="9" fill="#646B62">0</text></svg>`;
+}
+
+const charts = [
+  {
+    id:"A",
+    name:"合计柱",
+    why:"三条一样的线合成每天一根柱。看总量；要看某个号，用上面的筛选。",
+    body: stackedSvg() + `<div class="note">11/26 三号都领了 → 柱高 3。其它天为 0。</div>`,
+  },
+  {
+    id:"B",
+    name:"一行一号",
+    why:"每号一条短线。即使数值相同，也不会叠在一张图上。扫一眼谁缺了哪天。",
+    body: acc.map((a,i)=>`
+      <div class="spark">
+        <div class="em">${a.mail}</div>
+        <svg viewBox="0 0 92 28">${a.pts.map((v,xi)=>`<circle cx="${8+xi*14}" cy="${v?8:22}" r="2.4" fill="${colors[i]}"/>`).join("")}<polyline fill="none" stroke="${colors[i]}" stroke-width="1.4" points="${a.pts.map((v,xi)=>`${8+xi*14},${v?8:22}`).join(" ")}"/></svg>
+      </div>`).join(""),
+  },
+  {
+    id:"C",
+    name:"账号 × 日期",
+    why:"格子图。有领取就填色。最适合「每天大家都领一遍」这种几乎相同的数据。",
+    body: `<div class="heat">${['',...days.map(d=>'11/'+d)].map(t=>`<div class="lab">${t}</div>`).join("")}
+      ${acc.map(a=>`<div class="lab">${a.mail.split('@')[0]}</div>`+a.pts.map(v=>`<div class="cell ${v?'n3':''}"></div>`).join("")).join("")}</div>
+      <div class="note">行是账号，列是日期。空格 = 没领。</div>`,
+  },
+  {
+    id:"D",
+    name:"错开折线",
+    why:"同一张图把线上下微移。能看出条数，但数值不再贴坐标。只适合临时对照。",
+    body: lineSvg(true) + `<div class="note">三条线错开 6px。看起来像三路，读数会偏。</div>`,
+  },
+];
+
+const sessions = [
+  {
+    id:"1",
+    name:"按日分组",
+    why:"同一天的领取收在一个日期下。适合每天批量领完的节奏。",
+    body: `
+      <div class="dayh">11.26</div>
+      ${acc.map((a,i)=>`<div class="row"><div>${a.mail}<div class="muted">${['13:08','05:21','03:37'][i]} · ${['2m 7s','1m 18s','0.8s'][i]}</div></div><div class="ok">3/3</div></div>`).join("")}
+      <div class="dayh">更早没有记录</div>`,
+  },
+  {
+    id:"2",
+    name:"密表",
+    why:"去掉大卡片。一行：时间、邮箱、耗时、结果。统计块仍留在上面。",
+    body: `<table class="sess">
+      <tr><th>时间</th><th>账号</th><th>耗时</th><th></th></tr>
+      <tr><td class="muted">11.26 13:08</td><td>2713775792@qq.com</td><td class="muted">2m 7s</td><td class="ok">3/3</td></tr>
+      <tr><td class="muted">11.26 05:21</td><td>3310304135@qq.com</td><td class="muted">1m 18s</td><td class="ok">3/3</td></tr>
+      <tr><td class="muted">11.26 03:37</td><td>3852118989@qq.com</td><td class="muted">0.8s</td><td class="ok">3/3</td></tr>
+    </table>`,
+  },
+  {
+    id:"3",
+    name:"按账号分组",
+    why:"每个号一块，下面列它自己的会话。对照某个号缺没缺更直接。",
+    body: acc.map((a,i)=>`
+      <div class="acc-h">${a.mail}</div>
+      <div class="row"><div class="muted">11.26 ${['13:08','05:21','03:37'][i]} · ${['2m 7s','1m 18s','0.8s'][i]}</div><div class="ok">3/3</div></div>
+    `).join(""),
+  },
+  {
+    id:"4",
+    name:"当日摘要",
+    why:"列表不再重复「成功 3/3」。每天一行：几个号领了、总耗时。点开才看明细。",
+    body: `<div class="row"><div>11.26<div class="muted">3 个账号 · 3m 27s</div></div><div class="ok">3 / 3</div></div>
+      <div class="note" style="margin-top:10px">点这一行再展开成完整邮箱列表。空的日期不占位。</div>`,
+  },
+];
+
+function mount(el, items, kind) {
+  items.forEach(v => {
+    const col = document.createElement("div");
+    col.innerHTML = `
+      <div class="phone">
+        <div class="mast">历史<small>PERSONAL / RECORDS</small></div>
+        <div class="chips"><span class="chip on">全部</span><span class="chip">2713775792@qq.com</span></div>
+        <div class="card">${v.body}</div>
+      </div>
+      <button class="pick" data-kind="${kind}" data-pick="${v.id}"><b>${v.id} · ${v.name}</b><span>${v.why}</span></button>`;
+    el.appendChild(col);
+  });
+}
+mount(document.getElementById("charts"), charts, "chart");
+mount(document.getElementById("sessions"), sessions, "sess");
+
+const sel = { chart: null, sess: null };
+function renderChoice() {
+  const c = sel.chart ? "图表 "+sel.chart : "图表未选";
+  const s = sel.sess ? "会话 "+sel.sess : "会话未选";
+  document.getElementById("choice").textContent = c+"  ·  "+s+"。回复这两个字母即可落地。";
+}
+document.querySelectorAll(".pick").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const kind = btn.dataset.kind;
+    document.querySelectorAll(`.pick[data-kind="${kind}"]`).forEach(b => b.classList.remove("sel"));
+    btn.classList.add("sel");
+    if (kind === "chart") sel.chart = btn.dataset.pick;
+    else sel.sess = btn.dataset.pick;
+    renderChoice();
+  });
+});
+</script>
+</body>
+</html>

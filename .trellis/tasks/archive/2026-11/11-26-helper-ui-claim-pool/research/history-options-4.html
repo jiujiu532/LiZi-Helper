@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>历史页 · 第四轮 · 十二账号</title>
+<style>
+  :root {
+    --paper: #F4F3EF; --cream: #FDFCFA; --milk: #FEFDF8;
+    --ink: #181818; --muted: #646B62; --hair: #D8DBD5; --sage: #607D71;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #DDDAD3; color: var(--ink);
+    font-family: "PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif; }
+  body { padding: 28px 16px 100px; }
+  header.page { max-width: 1520px; margin: 0 auto 22px; }
+  .code { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1.5px; font-size: 10px; color: var(--muted); }
+  h1 { margin: 6px 0 0; font-size: 24px; letter-spacing: -.6px; font-weight: 800; }
+  .lead { margin: 10px 0 0; max-width: 88ch; color: var(--muted); font-size: 13.5px; line-height: 1.58; }
+  .grid { max-width: 1520px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  @media (max-width: 1320px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 740px) { .grid { grid-template-columns: 1fr; } }
+  .phone {
+    background: var(--paper); border: 1px solid #C6C3BB; border-radius: 26px;
+    padding: 18px 16px 16px; min-height: 720px;
+    box-shadow: 0 18px 40px rgba(24,24,24,.07);
+  }
+  .mast { display: flex; justify-content: space-between; align-items: flex-start; }
+  .mast h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.7px; }
+  .mast .sub { font-size: 9px; letter-spacing: 1.15px; color: var(--muted); margin-top: 3px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .log { width: 36px; height: 36px; border-radius: 50%; background: var(--milk); border: 1px solid var(--hair); }
+  .pick { appearance: none; width: 100%; margin-top: 10px; border: 1px solid var(--hair); background: var(--cream);
+    border-radius: 8px; padding: 12px; text-align: left; cursor: pointer; font: inherit; }
+  .pick.sel { background: var(--sage); color: var(--milk); border-color: var(--sage); }
+  .pick b { display: block; font-size: 14px; }
+  .pick span { display: block; margin-top: 4px; font-size: 12px; line-height: 1.45; opacity: .88; }
+  .banner { max-width: 1520px; margin: 18px auto 0; padding: 12px 16px; border: 1px dashed #B8BDB4; border-radius: 8px; color: var(--muted); font-size: 13px; }
+  .cap { font-size: 12px; color: var(--muted); line-height: 1.5; margin: 8px 0 0; }
+  .k { font-size: 10px; letter-spacing: 1.3px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+  /* M occupancy */
+  .days { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; margin: 16px 0 4px; }
+  .day { height: 72px; background: #EEEDE8; border-radius: 3px; position: relative; overflow: hidden; }
+  .day .fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--sage); }
+  .day.on { outline: 1px solid var(--ink); outline-offset: 1px; }
+  .dx { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; font-size: 8px; color: var(--muted); text-align: center; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; margin: 14px 0 6px; }
+  .head .big { font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+  .roster { border-top: 1px solid var(--ink); }
+  .r { display: grid; grid-template-columns: 54px 1fr 36px; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--hair); font-size: 12px; }
+  .r time { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--muted); }
+  .r .em { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .r .ok { text-align: right; font-weight: 700; font-size: 11px; }
+  .miss { color: var(--muted); }
+  .miss .ok { font-weight: 500; }
+
+  /* N index */
+  .split { display: grid; grid-template-columns: 92px 1fr; gap: 10px; margin-top: 14px; min-height: 520px; }
+  .idx { border-right: 1px solid var(--hair); padding-right: 8px; overflow: hidden; }
+  .idx .item { font-size: 10px; padding: 5px 6px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+  .idx .item.on { background: var(--ink); color: var(--milk); }
+  .one .who { font-size: 12px; word-break: break-all; margin-bottom: 12px; }
+  .needles { position: relative; height: 220px; border-bottom: 1px solid var(--hair); }
+  .needles .ln { position: absolute; left: 0; right: 0; height: 1px; background: var(--hair); }
+  .pin { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: var(--sage); transform: translate(-50%, 50%); }
+  .one .meta { margin-top: 16px; font-size: 28px; font-weight: 800; letter-spacing: -1px; }
+
+  /* O roster-first */
+  .strip { display: grid; grid-template-columns: repeat(14, 1fr); gap: 2px; margin: 12px 0 14px; }
+  .s { height: 8px; background: #E7EBE6; border-radius: 1px; }
+  .s.full { background: var(--sage); }
+  .s.sel { outline: 1px solid var(--ink); outline-offset: 1px; }
+  .stat { font-size: 13px; margin: 0 0 8px; }
+  .stat b { font-size: 22px; letter-spacing: -.6px; }
+  .or { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--hair); font-size: 12px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); flex: none; }
+  .dot.off { background: var(--hair); }
+  .or .em { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .or time { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11px; color: var(--muted); width: 42px; text-align: right; }
+
+  /* P packed ticks */
+  .cols { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; height: 200px; margin: 16px 0 4px; align-items: end; }
+  .c { background: #EEEDE8; border-radius: 2px; height: 100%; position: relative; display: flex; flex-direction: column-reverse; padding: 2px 1px; gap: 1px; }
+  .c.sel { outline: 1px solid var(--ink); outline-offset: 1px; }
+  .t { height: 4px; background: var(--sage); border-radius: 1px; flex: none; }
+</style>
+</head>
+<body>
+<header class="page">
+  <div class="code">HISTORY / ROUND FOUR · 12 ACCOUNTS</div>
+  <h1>按十二个号来画</h1>
+  <p class="lead">线程上限 20，「全部」不能再给每个号一条线、一张卡、一条轨。这一轮四套的默认态都是 <b>日期 × 人数</b>，或 <b>先点一个号</b>。花名册可以有 12 行；图不可以有 12 条折线。</p>
+</header>
+
+<div class="grid">
+  <!-- M -->
+  <div>
+    <div class="phone">
+      <div class="mast">
+        <div><h2>历史</h2><div class="sub">ROLL / 12</div></div>
+        <div class="log"></div>
+      </div>
+      <div class="k" style="margin-top:14px">近两周 · 当天领了几个号</div>
+      <div class="days" id="m-days"></div>
+      <div class="dx" id="m-dx"></div>
+      <div class="head">
+        <div>
+          <div class="k">11.26</div>
+          <div class="big">12 / 12</div>
+        </div>
+        <div class="cap">全到</div>
+      </div>
+      <div class="roster" id="m-roster"></div>
+    </div>
+    <button class="pick" data-pick="M"><b>M · 满员柱</b><span>柱高 = 当天到了几个号，跟有多少账号无关。点某一天，下面是花名册：到的写时刻，没到的灰字「未领」。</span></button>
+  </div>
+
+  <!-- N -->
+  <div>
+    <div class="phone">
+      <div class="mast">
+        <div><h2>历史</h2><div class="sub">INDEX / ONE</div></div>
+        <div class="log"></div>
+      </div>
+      <div class="split">
+        <div class="idx" id="n-idx"></div>
+        <div class="one">
+          <div class="k">当前号</div>
+          <div class="who">3852118989@qq.com</div>
+          <div class="needles">
+            <div class="ln" style="bottom:0"></div>
+            <div class="ln" style="bottom:50%"></div>
+            <div class="ln" style="bottom:100%"></div>
+            <div class="pin" style="left:93%; bottom:55%"></div>
+          </div>
+          <div class="dx" style="margin-top:4px"><span>13</span><span></span><span></span><span>16</span><span></span><span></span><span>19</span><span></span><span></span><span>22</span><span></span><span></span><span></span><span>26</span></div>
+          <div class="k" style="margin-top:16px">11.26 这一针</div>
+          <div class="meta">13:08</div>
+          <div class="cap">3/3 · 2m 7s</div>
+        </div>
+      </div>
+    </div>
+    <button class="pick" data-pick="N"><b>N · 号作目录</b><span>左边 12 行目录，右边永远只画一个号。默认当前账号。要看谁缺天，在目录里点那个号。</span></button>
+  </div>
+
+  <!-- O -->
+  <div>
+    <div class="phone">
+      <div class="mast">
+        <div><h2>历史</h2><div class="sub">ROSTER / DAY</div></div>
+        <div class="log"></div>
+      </div>
+      <div class="k" style="margin-top:12px">点细条换一天</div>
+      <div class="strip" id="o-strip"></div>
+      <div class="stat"><b>11.26</b>　12 个号全到</div>
+      <div id="o-list"></div>
+    </div>
+    <button class="pick" data-pick="O"><b>O · 当日花名册</b><span>主界面就是点名。顶上一根 14 日密度条。十二行邮箱对得上账号页。没领的也在，灰点，不会漏。</span></button>
+  </div>
+
+  <!-- P -->
+  <div>
+    <div class="phone">
+      <div class="mast">
+        <div><h2>历史</h2><div class="sub">STACK / TICK</div></div>
+        <div class="log"></div>
+      </div>
+      <div class="k" style="margin-top:14px">一格一号，叠在当天柱里</div>
+      <div class="cols" id="p-cols"></div>
+      <div class="dx" id="p-dx"></div>
+      <div class="head">
+        <div>
+          <div class="k">点开 11.26 的 12 格</div>
+          <div class="big" style="font-size:22px">按钟点</div>
+        </div>
+      </div>
+      <div class="roster" id="p-roster"></div>
+    </div>
+    <button class="pick" data-pick="P"><b>P · 叠格</b><span>每天一根柱，柱里每格是一个到了的号。12 个号 = 12 格，不会重叠成一条线。点柱展开名单。</span></button>
+  </div>
+</div>
+<div class="banner" id="choice">还没选。回复 M / N / O / P。</div>
+<script>
+const mails = [
+  "2713775792@qq.com","3310304135@qq.com","3852118989@qq.com",
+  "4102837465@qq.com","5203948576@qq.com","6304857691@qq.com",
+  "7405768912@qq.com","8506879123@qq.com","9607981234@qq.com",
+  "1078092345@qq.com","2189103456@qq.com","3290214567@qq.com",
+];
+const times = ["03:12","03:37","04:01","04:18","04:55","05:21","05:44","06:03","08:16","09:40","12:07","13:08"];
+const days = [13,14,15,16,17,18,19,20,21,22,23,24,25,26];
+const counts = [0,0,0,0,0,0,0,0,0,0,0,0,0,12];
+
+function dx(el) {
+  el.innerHTML = days.map((d,i) => `<span>${i%3===0||i===13?d:""}</span>`).join("");
+}
+dx(document.getElementById("m-dx"));
+dx(document.getElementById("p-dx"));
+
+document.getElementById("m-days").innerHTML = counts.map((n,i) => {
+  const h = Math.round(n/12*100);
+  return `<div class="day ${i===13?"on":""}"><div class="fill" style="height:${h}%"></div></div>`;
+}).join("");
+
+document.getElementById("m-roster").innerHTML = mails.map((m,i) =>
+  `<div class="r"><time>${times[i]}</time><div class="em">${m}</div><div class="ok">3/3</div></div>`
+).join("");
+
+document.getElementById("n-idx").innerHTML = mails.map((m,i) =>
+  `<div class="item ${i===2?"on":""}">${m.split("@")[0]}</div>`
+).join("");
+
+document.getElementById("o-strip").innerHTML = counts.map((n,i) =>
+  `<div class="s ${n?"full":""} ${i===13?"sel":""}"></div>`
+).join("");
+
+document.getElementById("o-list").innerHTML = mails.map((m,i) =>
+  `<div class="or"><span class="dot"></span><div class="em">${m}</div><time>${times[i]}</time></div>`
+).join("");
+
+document.getElementById("p-cols").innerHTML = counts.map((n,i) => {
+  const ticks = n ? mails.map(()=>`<div class="t"></div>`).join("") : "";
+  return `<div class="c ${i===13?"sel":""}">${ticks}</div>`;
+}).join("");
+
+document.getElementById("p-roster").innerHTML = mails.slice(0,6).map((m,i) =>
+  `<div class="r"><time>${times[i]}</time><div class="em">${m}</div><div class="ok">3/3</div></div>`
+).join("") + `<div class="cap">其余 6 条往下滚。十二行花名册可以；十二条折线不行。</div>`;
+
+document.querySelectorAll(".pick").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".pick").forEach(b => b.classList.remove("sel"));
+    btn.classList.add("sel");
+    document.getElementById("choice").textContent = "已选 " + btn.dataset.pick + "。回复这个字母就能落地。";
+  });
+});
+</script>
+</body>
+</html>

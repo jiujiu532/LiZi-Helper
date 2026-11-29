@@ -1,3 +1,29 @@
-.gitattributes
-work/
+# ===== 构建产物 =====
+build/
 *.apk*
+*.aab
+
+# ===== Flutter =====
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.idea/
+
+# ===== 密钥绝不入库 =====
+*.keystore
+*.jks
+key.properties
+
+# ===== 大体积本地资料与逆向实验现场（不入库）=====
+reference/
+research/
+helper-build/
+
+# ===== AI 工具目录（用户规范：一律不入库）=====
+.agent/
+.agents/
+.claude/
+.cursor/
+.codex/
+.pi/
+.dsh/
