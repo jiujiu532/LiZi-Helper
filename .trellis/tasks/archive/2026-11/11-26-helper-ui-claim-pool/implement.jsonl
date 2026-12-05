@@ -1,7 +1,0 @@
-{"file": ".trellis/spec/apk-analysis.md", "reason": "登录/领奖契约、UA、4006、禁止发明字段"}
-{"file": ".trellis/tasks/11-26-helper-ui-claim-pool/prd.md", "reason": "领取池需求与 AC"}
-{"file": ".trellis/tasks/11-26-helper-ui-claim-pool/design.md", "reason": "路架动效与文案"}
-{"file": ".trellis/tasks/11-26-helper-ui-claim-pool/research/concurrency-probe.md", "reason": "2/3 路同时 query 已测通"}
-{"file": ".trellis/tasks/archive/2026-11/11-24-helper-app-reward/research/login-probe.md", "reason": "email+pwd 登录契约"}
-{"file": ".trellis/tasks/archive/2026-11/11-24-helper-app-reward/research/cooldown-probe.md", "reason": "单号 4006 冷却"}
-{"file": ".trellis/spec/guides/cross-layer-thinking-guide.md", "reason": "Dart 池 / Java cfg / 事件前缀跨层"}

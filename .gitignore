@@ -7,18 +7,31 @@ build/
 .dart_tool/
 .flutter-plugins-dependencies
 .pub-cache/
+.pub/
 .idea/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+app.*.symbols
+app.*.map.json
+/coverage/
+.widget_preview/
+/android/app/debug
+/android/app/profile
+/android/app/release
 
-# ===== 密钥绝不入库 =====
+# ===== 密钥与本地账号数据绝不入库 =====
 *.keystore
 *.jks
 key.properties
+lizi_store.json
 
 # ===== 大体积本地资料与逆向实验现场（不入库）=====
 reference/
 research/
 tools/
 helper-build/
+.trellis/
+AGENTS.md
 
 # ===== AI 工具目录（用户规范：一律不入库）=====
 .agent/
@@ -29,3 +42,20 @@ helper-build/
 .pi/
 .dsh/
 .codegraph/
+
+# ===== 杂项 =====
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+*.iml
+*.ipr
+*.iws
+migrate_working_dir/

@@ -16,18 +16,16 @@
 ## 构建
 
 ```bash
-cd lizi_helper
 flutter build apk --release
 ```
 
-- 产物：`lizi_helper/build/app/outputs/apk/release/app-release.apk`
+- 产物：`build/app/outputs/apk/release/app-release.apk`
 - 要求：Flutter 3.50+ / Dart 3.14+，`minSdk 24`
 - 签名：`android/app/build.gradle.kts` 里读取本地 keystore（不入库），自行替换为你的签名配置
 
 ## 架构
 
 ```
-lizi_helper/
 ├── lib/
 │   ├── data/       # 账号存储（JSON 持久化）、WebDAV 客户端
 │   ├── native/     # MethodChannel 桥接：登录/领取/定时全部走 Java 侧
@@ -43,11 +41,7 @@ lizi_helper/
 
 ## 逆向研究
 
-`.trellis/tasks/` 保存了完整的研究档案：MITM 抓包、transId 篡改实验、并发冷却探测、Frida 对抗记录。工具脚本（抓包、Frida hook、C2 自动刷）在本地 `tools/`，不入库。
-
-## 管理方式
-
-用 [Trellis](https://github.com/) 管理任务与规范，工作流见 `AGENTS.md` 与 `.trellis/workflow.md`。
+研究档案（MITM 抓包、transId 篡改实验、并发冷却探测、Frida 对抗记录）与工具脚本（抓包、Frida hook、C2 自动刷）仅保留在本地，不入库。
 
 ## License
 
