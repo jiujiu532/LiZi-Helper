@@ -31,6 +31,7 @@ research/
 tools/
 helper-build/
 .trellis/
+AGENTS.md
 
 # ===== AI 工具目录（用户规范：一律不入库）=====
 .agent/
