@@ -1,4 +1,0 @@
-{"file": ".trellis/spec/apk-analysis.md", "reason": "确认未改原包、未提交密钥"}
-{"file": ".trellis/tasks/11-24-apk-ad-skip/research/dynamic-experiments.md", "reason": "领奖行为必须对齐实验5"}
-{"file": ".trellis/tasks/11-24-helper-app-reward/research/login-probe.md", "reason": "对照登录字段与错误码"}
-{"file": ".trellis/tasks/11-24-helper-app-reward/research/cooldown-probe.md", "reason": "冷却只跟 cooldown_until，4006 重试"}
