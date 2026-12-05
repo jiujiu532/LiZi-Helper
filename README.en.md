@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <strong>LiZi-Helper — Daily-task assistant for the LiZi Manga sandbox sample</strong>
+  <strong>LiZi-Helper — Daily-task assistant for LiZi Manga</strong>
 </p>
 
 <p align="center">
@@ -18,13 +18,13 @@
 </p>
 
 > [!NOTE]
-> This project is client-behavior research against an **authorized competition sandbox sample**, for **technical research and learning purposes only** — not for production use or any third-party commercial service. You are solely responsible for any misuse.
+> This project is for **technical research and learning purposes only**. Comply with applicable laws; you are solely responsible for any misuse.
 
 ---
 
 ## Overview
 
-LiZi-Helper is a daily ad-task assistant app for the LiZi Manga sandbox sample: automatic login, concurrent reward claiming, scheduled runs, and history statistics.
+LiZi-Helper is a daily ad-task assistant app for LiZi Manga: automatic login, concurrent reward claiming, scheduled runs, and history statistics.
 
 Key design: **no HTTP from the Dart side** — all network operations run on the Java side so that the UA and request shape match the real client; each account gets an isolated credential space, so concurrent claims never cross accounts.
 
@@ -64,13 +64,9 @@ flutter build apk --release
 
 Requires Flutter 3.50+ / Dart 3.14+. Signing: `android/app/build.gradle.kts` reads a local keystore (not committed) — replace it with your own signing config.
 
-## Reverse-engineering notes
-
-Research archives (MITM captures, transId tampering experiments, concurrency/cooldown probing, Frida traces) and tool scripts (capture, Frida hooks, C2 auto-claim) are kept locally only and are not part of this repository.
-
 ## Security note
 
-This repository contains no passwords, complete JWTs, keystores, or real account information; test accounts are anonymized, and local task-management / research directories are excluded via `.gitignore`. If you reproduce this project, be careful not to commit keys or capture files to a public repository.
+This repository contains no passwords, complete JWTs, keystores, or real account information; test accounts are anonymized, and local tool directories are excluded via `.gitignore`. If you reproduce this project, be careful not to commit keys or capture files to a public repository.
 
 ## License
 
