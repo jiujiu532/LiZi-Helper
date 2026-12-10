@@ -58,7 +58,13 @@ Key design: **no HTTP from the Dart side** — all network operations run on the
 
 ## Quick start
 
-Grab `lizi-helper-1.0.0.apk` from [Releases](https://github.com/jiujiu532/LiZi-Helper/releases) and install — requires Android 7.0+ (minSdk 24).
+Grab a per-ABI installer from [Releases](https://github.com/jiujiu532/LiZi-Helper/releases) (split by architecture since v1.1.0):
+
+- Most modern phones: `lizi-helper-1.1.0-arm64-v8a.apk` (recommended)
+- Legacy 32-bit devices: `lizi-helper-1.1.0-armeabi-v7a.apk`
+- Emulators / x86_64 devices: `lizi-helper-1.1.0-x86_64.apk`
+
+Requires Android 7.0+ (minSdk 24).
 
 ## Build from source
 
