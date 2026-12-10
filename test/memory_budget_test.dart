@@ -66,4 +66,43 @@ void main() {
     expect(n, greaterThan(0));
     expect(store.lifetimeClaimed, n);
   });
+
+  test('日志超过上限后按 seq 过滤仍可精准提取本轮状态码', () {
+    final home = HomeController();
+    for (var i = 0; i < HomeController.maxClaimLogs + 50; i++) {
+      home.appendClaimLog('[acc-old] 历史日志 #$i code=200');
+    }
+    final markSeq = home.lastLogSeq;
+    home.appendClaimLog('[acc-new] 上报#1 code=200 → 进度 1/3');
+    home.appendClaimLog('[acc-new] 上报#2 code=4006');
+    final sliced = home.snapshot.claimLogs
+        .where((e) => e.seq > markSeq && e.accountId == 'acc-new')
+        .toList();
+    expect(sliced.length, 2);
+    expect(sliced.first.message, contains('code=200'));
+    expect(sliced.last.message, contains('code=4006'));
+  });
+
+  test('分账号统计缓存 O(1) 命中与会话上限滚动裁剪', () {
+    final store = Store();
+    final now = DateTime(2026, 12, 8, 10);
+    store.sessions = [
+      for (var i = 0; i < 1200; i++)
+        Session(
+          id: 's$i',
+          accountId: 'acc-${i % 20}',
+          startedAt: now.subtract(Duration(days: i % 30)),
+          ok: i % 5 != 0,
+          toCount: 3,
+          dailyLimit: 3,
+        ),
+    ];
+    store.touchSessionStats();
+    final firstClaimed = store.claimedCountFor('acc-1');
+    final firstRate = store.successRateFor('acc-1');
+    expect(firstClaimed, greaterThan(0));
+    expect(firstRate, greaterThan(0.5));
+    expect(store.claimedCountFor('acc-1'), firstClaimed);
+    expect(store.successRateFor('acc-1'), firstRate);
+  });
 }

@@ -97,26 +97,31 @@ void main() {
     expect(Store.claimedOnDay(sessions, 'a', '2026-11-26'), 3);
   });
 
-  test('转盘圆心画盘和手势共用', () {
-    const size = Size(300, 318);
-    expect(ThreadWheel.centerOf(size), const Offset(150, 165));
-  });
-
-  testWidgets('轮盘显示当前线程数', (tester) async {
+  testWidgets('并发线程控件显示当前线程数并支持微调', (tester) async {
+    var current = 3;
     await tester.pumpWidget(
       MaterialApp(
         theme: LiziTheme.light(),
         home: Scaffold(
-          body: ThreadWheel(
-            value: 3,
-            onChanged: (_) {},
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              return LanesControl(
+                value: current,
+                tierLabel: '省电稳定',
+                onChanged: (v) => setState(() => current = v),
+              );
+            },
           ),
         ),
       ),
     );
-    expect(find.bySemanticsLabel('线程轮盘'), findsOneWidget);
-    final semantics = tester.getSemantics(find.bySemanticsLabel('线程轮盘'));
-    expect(semantics.label, '线程轮盘');
+    expect(find.bySemanticsLabel('并发线程'), findsOneWidget);
+    final semantics = tester.getSemantics(find.bySemanticsLabel('并发线程'));
+    expect(semantics.label, '并发线程');
     expect(semantics.value, '3 线程');
+
+    await tester.tap(find.byIcon(Icons.add_rounded));
+    await tester.pumpAndSettle();
+    expect(current, 4);
   });
 }
