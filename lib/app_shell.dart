@@ -3,13 +3,19 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data/font_manager.dart';
 import 'data/store.dart';
 import 'models.dart';
 import 'native/helper_channel.dart';
 import 'theme.dart';
 import 'ui/accounts_page.dart';
+import 'ui/appearance_page.dart';
 import 'ui/history_page.dart';
 import 'ui/home_page.dart';
+import 'ui/lanes_page.dart';
+import 'ui/schedule_page.dart';
+import 'ui/widgets/lizi_motion.dart';
+import 'ui/widgets/page_wipe.dart';
 import 'ui/widgets/paper_chrome.dart';
 import 'ui/widgets/paper_dock.dart';
 import 'ui/widgets/paper_icons.dart';
@@ -26,7 +32,7 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   static const _tabAccounts = 1;
   static const _tabSettings = 3;
 
@@ -41,6 +47,10 @@ class _AppShellState extends State<AppShell> {
 
   StreamSubscription<String>? _events;
   int _tab = 0;
+  int _tabDirection = 1;
+  final List<int> _tabVisits = <int>[1, 0, 0, 0];
+  final Set<int> _mountedTabs = <int>{0};
+  final PageStorageBucket _pageBucket = PageStorageBucket();
   bool _settingsNested = false;
   final List<Account> _claimQueue = [];
   int _inflight = 0;
@@ -53,19 +63,68 @@ class _AppShellState extends State<AppShell> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _bindClaimEvents();
     _bootstrap();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _events?.cancel();
     _home.dispose();
     super.dispose();
   }
 
+  void _trimInactiveTabs() {
+    if (!mounted || _poolBusy) return;
+    final keep = <int>{0, _tab};
+    if (_mountedTabs.length > keep.length) {
+      setState(() {
+        _mountedTabs
+          ..clear()
+          ..addAll(keep);
+        if (_tab != _tabSettings) _settingsNested = false;
+      });
+    }
+  }
+
+  @override
+  void didHaveMemoryPressure() {
+    _trimInactiveTabs();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_poolBusy) {
+      unawaited(_syncFromDiskOnResume());
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      // 退到后台时释放非当前标签页 Widget/Render 树（滚动位置由 PageStorageBucket 保留）
+      _trimInactiveTabs();
+    }
+  }
+
+  Future<void> _syncFromDiskOnResume() async {
+    try {
+      final ok = await _store.reloadFromDisk();
+      if (!ok || !mounted || _poolBusy) return;
+      _home.liveToday.clear();
+      for (final a in _store.accounts) {
+        _home.liveToday[a.id] = _store.todayProgress(a.id);
+      }
+      _refreshTodayTotals();
+    } catch (_) {
+      // 测试/沙盒环境无本地存储通道时静默忽略
+    }
+  }
+
   void _goTab(int i) {
     if (_tab == i) return;
+    _tabDirection = i > _tab ? 1 : -1;
+    _mountedTabs.add(i);
+    _tabVisits[i]++;
+    if (i == 0) _refreshTodayTotals(heatmap: false);
     setState(() => _tab = i);
   }
 
@@ -74,13 +133,29 @@ class _AppShellState extends State<AppShell> {
       _events = _store.channel.claimEvents().listen(
         (line) {
           if (!mounted) return;
-          _home.appendClaimLog(line);
+          _home.appendClaimLog(line, notify: false);
           _refreshTodayTotals(heatmap: false);
         },
         onError: (_) {},
       );
     } catch (_) {
       // 测试/无引擎时 EventChannel 不可用
+    }
+  }
+
+  Future<void> _reconcileSchedule() async {
+    if (_store.preview) return;
+    try {
+      final s = _store.schedule;
+      await _store.channel.ensureScheduleSynced(
+        enabled: s.enabled,
+        mode: s.mode,
+        hour: s.hour,
+        minute: s.minute,
+        intervalMinutes: s.intervalMinutes,
+      );
+    } catch (_) {
+      // 非 Android / 测试环境无原生通道时忽略
     }
   }
 
@@ -105,11 +180,37 @@ class _AppShellState extends State<AppShell> {
     if (_store.legacyAlarmCancelled) {
       _home.appendClaimLog('已取消旧 09:05 闹钟');
     }
-    widget.appearance?.apply(_store.themeId);
+    if (_store.fontId != 'system' && _store.fontId != 'serif') {
+      try {
+        await LiziFontRegistry.ensureLoaded(
+          fontId: _store.fontId,
+          customFontPath: _store.customFontPath,
+        );
+      } catch (_) {
+        // 自定义字体文件被删或测试环境无资源时静默回落系统字体
+      }
+    }
+    if (!mounted) return;
+    widget.appearance?.update(
+      themeId: _store.themeId,
+      customSeed: _store.customSeed,
+      themeMode: LiziAppearance.parseThemeMode(_store.themeMode),
+      fontId: _store.fontId,
+      customFontPath: _store.customFontPath,
+      customFontName: _store.customFontName,
+      bumpFont: true,
+      coverMode: CoverMode.fromName(_store.coverMode),
+      customCoverPath: _store.customCoverPath,
+      coverOpacity: _store.coverOpacity,
+      lowPerformance: _store.lowPerformance,
+      hapticsEnabled: _store.hapticsEnabled,
+    );
     for (final a in _store.accounts) {
       final p = _store.todayProgress(a.id);
       _home.liveToday[a.id] = p;
     }
+    // 启动对账系统闹钟：若覆盖安装导致系统 AlarmManager 丢失，自动恢复
+    unawaited(_reconcileSchedule());
 
     final acc = _store.current;
     if (acc == null) {
@@ -128,6 +229,22 @@ class _AppShellState extends State<AppShell> {
     }
   }
 
+  List<HomeAccountFolio> _buildAccountFolios() {
+    final currentId = _store.current?.id;
+    return [
+      for (final a in _store.accounts)
+        BuilderHelper.folioOf(
+          account: a,
+          isCurrent: a.id == currentId,
+          today: _home.liveOf(a.id) ?? _store.todayProgress(a.id),
+          claimedTotal: _store.claimedCountFor(a.id),
+          successRate: _store.successRateFor(a.id),
+          claiming: _home.isClaiming(a.id),
+          queued: _home.isQueued(a.id),
+        ),
+    ];
+  }
+
   HomeSnapshot _emptySnapshot({HomePhase phase = HomePhase.empty, String? errorMessage}) {
     final t = _store.todayTotals(live: _home.liveToday);
     return HomeSnapshot(
@@ -142,6 +259,10 @@ class _AppShellState extends State<AppShell> {
       successRate: _store.successRate,
       todayDone: t.$1,
       todayLimit: t.$2,
+      accountFolios: _buildAccountFolios(),
+      scheduleEnabled: _store.schedule.enabled,
+      scheduleSummary: _store.scheduleHubLabel,
+      claimLanes: _store.claimLanes,
     );
   }
 
@@ -157,6 +278,10 @@ class _AppShellState extends State<AppShell> {
         accountCount: _store.accounts.length,
         sessionCount: _store.sessions.length,
         streakDays: _store.successStreakDays(),
+        accountFolios: _buildAccountFolios(),
+        scheduleEnabled: _store.schedule.enabled,
+        scheduleSummary: _store.scheduleHubLabel,
+        claimLanes: _store.claimLanes,
         heatmapDays: heatmap
             ? _store.successCountsLastYear()
             : _home.snapshot.heatmapDays,
@@ -215,6 +340,10 @@ class _AppShellState extends State<AppShell> {
         successRate: _store.successRate,
         todayDone: t.$1,
         todayLimit: t.$2,
+        accountFolios: _buildAccountFolios(),
+        scheduleEnabled: _store.schedule.enabled,
+        scheduleSummary: _store.scheduleHubLabel,
+        claimLanes: _store.claimLanes,
       ),
     );
   }
@@ -377,7 +506,7 @@ class _AppShellState extends State<AppShell> {
 
   Future<void> _runClaim(Account acc) async {
     if (_store.accounts.every((a) => a.id != acc.id)) return;
-    final logAt = _home.snapshot.claimLogs.length;
+    final logSeq = _home.lastLogSeq;
     final started = DateTime.now();
     final solo = _home.claimingIds.length <= 1;
     if (solo) {
@@ -418,9 +547,9 @@ class _AppShellState extends State<AppShell> {
       );
 
       final parsed = parseCountStatus(status);
-      final newLogs = _home.snapshot.claimLogs.skip(logAt).where(
-            (e) => e.accountId == null || e.accountId == acc.id,
-          );
+      final newLogs = _home.snapshot.claimLogs.where(
+        (e) => e.seq > logSeq && (e.accountId == null || e.accountId == acc.id),
+      );
       final codes = parseCodes(newLogs.map((e) => e.message));
       final ok = sessionOk(status, parsed.$1, parsed.$2);
       final fromCount = seed.$1;
@@ -495,8 +624,11 @@ class _AppShellState extends State<AppShell> {
           ok: false,
           codes: parseCodes(
             _home.snapshot.claimLogs
-                .skip(logAt)
-                .where((e) => e.accountId == null || e.accountId == acc.id)
+                .where(
+                  (e) =>
+                      e.seq > logSeq &&
+                      (e.accountId == null || e.accountId == acc.id),
+                )
                 .map((e) => e.message),
           ),
         ),
@@ -524,8 +656,11 @@ class _AppShellState extends State<AppShell> {
           ok: false,
           codes: parseCodes(
             _home.snapshot.claimLogs
-                .skip(logAt)
-                .where((e) => e.accountId == null || e.accountId == acc.id)
+                .where(
+                  (e) =>
+                      e.seq > logSeq &&
+                      (e.accountId == null || e.accountId == acc.id),
+                )
                 .map((e) => e.message),
           ),
         ),
@@ -681,98 +816,177 @@ class _AppShellState extends State<AppShell> {
     final hideDock = _tab == _tabSettings && _settingsNested;
     return Scaffold(
       extendBody: true,
-      body: Stack(
-        children: [
-          IndexedStack(
+      body: PageStorage(
+        bucket: _pageBucket,
+        child: Stack(
+          children: [
+          _ArchiveTabStage(
             index: _tab,
-            sizing: StackFit.expand,
+            direction: _tabDirection,
             children: [
               TickerMode(
                 enabled: _tab == 0 || _poolBusy,
                 child: HomePage(
                 key: _homeTabKey,
                 controller: _home,
+                visitEpoch: _tabVisits[0],
                 onClaim: _onClaim,
                 onQuery: _onQuery,
                 onCopyJwt: _onCopyJwt,
                 onAccountTap: () => _goTab(_tabAccounts),
                 onClaimAll: _onClaimAll,
+                onClaimAccountId: (id) {
+                  for (final a in _store.accounts) {
+                    if (a.id == id) {
+                      unawaited(_enqueueClaim(a));
+                      break;
+                    }
+                  }
+                },
                 onThemeChanged: (id) {
-                  unawaited(_store.setThemeId(id));
-                  widget.appearance?.apply(id);
+                  final palette = LiziTheme.of(id);
+                  final pref = palette.preferredMode;
+                  unawaited(_store.setAppearance(
+                    themeId: id,
+                    themeMode: pref == null
+                        ? null
+                        : LiziAppearance.themeModeName(pref),
+                  ));
+                  widget.appearance?.update(themeId: id, themeMode: pref);
                 },
-              ),
-              ),
-              TickerMode(
-                enabled: _tab == 1 || _poolBusy,
-                child: AccountsPage(
-                key: _accountsTabKey,
-                store: _store,
-                controller: _home,
-                claiming: _poolBusy,
-                onRemoved: _dropFromPool,
-                onClaimMany: (list) {
-                  unawaited(_claimMany(list));
-                },
-                onCurrentChanged: (acc) {
-                  if (acc.id.isEmpty) {
-                    _home.replace(_emptySnapshot());
-                    return;
-                  }
-                  _applyAccount(
-                    acc,
-                    phase: HomePhase.ready,
-                    busy: _poolBusy,
+                onOpenAppearance: () {
+                  Navigator.of(context).push(
+                    PaperPageRoute<void>(
+                      builder: (_) => AppearancePage(
+                        store: _store,
+                        appearance: widget.appearance,
+                      ),
+                    ),
                   );
-                  if (acc.jwt.startsWith('eyJ') && !_home.isClaiming(acc.id)) {
-                    unawaited(_queryProgress(acc, auto: false));
-                  }
                 },
-                onClaimAccount: (acc) {
-                  unawaited(_enqueueClaim(acc));
+                onOpenSchedule: () async {
+                  await Navigator.of(context).push(
+                    PaperPageRoute<void>(
+                      builder: (_) => SchedulePage(
+                        store: _store,
+                        channel: _store.channel,
+                      ),
+                    ),
+                  );
+                  if (mounted) _refreshTodayTotals(heatmap: false);
                 },
-              ),
-              ),
-              TickerMode(
-                enabled: _tab == 2,
-                child: HistoryPage(
-                key: _historyTabKey,
-                store: _store,
-                controller: _home,
-              ),
-              ),
-              TickerMode(
-                enabled: _tab == 3,
-                child: SettingsPage(
-                key: _settingsTabKey,
-                store: _store,
-                channel: _store.channel,
-                onNestingChanged: (nested) {
-                  if (!mounted) return;
-                  if (_settingsNested == nested) return;
-                  setState(() => _settingsNested = nested);
+                onOpenLanes: () async {
+                  await Navigator.of(context).push(
+                    PaperPageRoute<void>(
+                      builder: (_) => LanesPage(store: _store),
+                    ),
+                  );
+                  if (mounted) _refreshTodayTotals(heatmap: false);
                 },
               ),
               ),
+              if (_mountedTabs.contains(1))
+                TickerMode(
+                  enabled: _tab == 1 || _poolBusy,
+                  child: AccountsPage(
+                    key: _accountsTabKey,
+                    store: _store,
+                    controller: _home,
+                    claiming: _poolBusy,
+                    active: _tab == 1,
+                    visitEpoch: _tabVisits[1],
+                    onRemoved: _dropFromPool,
+                    onClaimMany: (list) {
+                      unawaited(_claimMany(list));
+                    },
+                    onCurrentChanged: (acc) {
+                      if (acc.id.isEmpty) {
+                        _home.replace(_emptySnapshot());
+                        return;
+                      }
+                      _applyAccount(
+                        acc,
+                        phase: HomePhase.ready,
+                        busy: _poolBusy,
+                      );
+                      if (acc.jwt.startsWith('eyJ') &&
+                          !_home.isClaiming(acc.id)) {
+                        unawaited(_queryProgress(acc, auto: false));
+                      }
+                    },
+                    onClaimAccount: (acc) {
+                      unawaited(_enqueueClaim(acc));
+                    },
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+              if (_mountedTabs.contains(2))
+                TickerMode(
+                  enabled: _tab == 2,
+                  child: HistoryPage(
+                    key: _historyTabKey,
+                    store: _store,
+                    controller: _home,
+                    active: _tab == 2,
+                    visitEpoch: _tabVisits[2],
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
+              if (_mountedTabs.contains(3))
+                TickerMode(
+                  enabled: _tab == 3,
+                  child: SettingsPage(
+                    key: _settingsTabKey,
+                    store: _store,
+                    channel: _store.channel,
+                    appearance: widget.appearance,
+                    visitEpoch: _tabVisits[3],
+                    onNestingChanged: (nested) {
+                      if (!mounted) return;
+                      if (_settingsNested == nested) return;
+                      setState(() => _settingsNested = nested);
+                    },
+                  ),
+                )
+              else
+                const SizedBox.shrink(),
             ],
           ),
-          if (!hideDock)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: PaperDock(
-                selectedIndex: _tab,
-                onSelected: _goTab,
-                items: const [
-                  PaperDockItem(glyph: PaperGlyph.home, label: '首页'),
-                  PaperDockItem(glyph: PaperGlyph.account, label: '账号'),
-                  PaperDockItem(glyph: PaperGlyph.history, label: '历史'),
-                  PaperDockItem(glyph: PaperGlyph.settings, label: '设置'),
-                ],
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AnimatedSwitcher(
+              duration: LiziMotion.enter,
+              reverseDuration: LiziMotion.exit,
+              switchInCurve: LiziMotion.settle,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, anim) => SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0, 1.05),
+                  end: Offset.zero,
+                ).animate(anim),
+                child: FadeTransition(opacity: anim, child: child),
               ),
+              child: hideDock
+                  ? const SizedBox.shrink(key: ValueKey('dock-hidden'))
+                  : PaperDock(
+                      key: const ValueKey('dock-visible'),
+                      selectedIndex: _tab,
+                      onSelected: _goTab,
+                      items: const [
+                        PaperDockItem(glyph: PaperGlyph.home, label: '首页'),
+                        PaperDockItem(glyph: PaperGlyph.account, label: '账号'),
+                        PaperDockItem(glyph: PaperGlyph.history, label: '历史'),
+                        PaperDockItem(glyph: PaperGlyph.settings, label: '设置'),
+                      ],
+                    ),
             ),
+          ),
         ],
+      ),
       ),
     );
   }
@@ -818,4 +1032,157 @@ List<int> parseCodes(Iterable<String> lines) {
     }
   }
   return out;
+}
+
+abstract final class BuilderHelper {
+  static HomeAccountFolio folioOf({
+    required Account account,
+    required bool isCurrent,
+    required (int, int) today,
+    required int claimedTotal,
+    required double successRate,
+    required bool claiming,
+    required bool queued,
+  }) {
+    final nick = account.nickname.trim();
+    final mail = account.email.trim();
+    final rawTitle = nick.isNotEmpty ? nick : mail;
+    final at = rawTitle.indexOf('@');
+    final cleanTitle = (at > 0 && rawTitle == mail)
+        ? rawTitle.substring(0, at)
+        : (rawTitle.isEmpty ? '未命名账号' : rawTitle);
+    return HomeAccountFolio(
+      id: account.id,
+      title: cleanTitle,
+      subtitle: mail.isEmpty ? account.groupLabel : mail,
+      isCurrent: isCurrent,
+      done: today.$1,
+      limit: today.$2,
+      claimedTotal: claimedTotal,
+      successRate: successRate,
+      claiming: claiming,
+      queued: queued,
+    );
+  }
+}
+
+/// 双层斜向纸页擦除切页容器（对齐 Wenku8 ArchivePlaneTransition）：
+/// 切页时旧页保留在底层轻移退场、新页沿斜向剪裁面 120Hz 顺滑铺开；
+/// 落定后立刻将旧页置为 Offstage，零多余绘制与常驻动画开销，同时完整保留各页滚动位置。
+class _ArchiveTabStage extends StatefulWidget {
+  const _ArchiveTabStage({
+    required this.index,
+    required this.direction,
+    required this.children,
+  });
+
+  final int index;
+  final int direction;
+  final List<Widget> children;
+
+  @override
+  State<_ArchiveTabStage> createState() => _ArchiveTabStageState();
+}
+
+class _ArchiveTabStageState extends State<_ArchiveTabStage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  int? _outgoing;
+  double _dir = 1.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: pageWipeDuration,
+      value: 1.0,
+      animationBehavior: AnimationBehavior.preserve,
+    )..addStatusListener((status) {
+        if (status == AnimationStatus.completed && _outgoing != null) {
+          if (mounted) setState(() => _outgoing = null);
+        }
+      });
+  }
+
+  @override
+  void didUpdateWidget(_ArchiveTabStage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) {
+      if (LiziMotion.reducedOf(context)) {
+        _outgoing = null;
+        _ctrl.value = 1.0;
+      } else {
+        _outgoing = oldWidget.index;
+        _dir = widget.direction >= 0 ? 1.0 : -1.0;
+        _ctrl.forward(from: 0.0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final active = widget.index;
+    final outgoing = _outgoing;
+    final order = <int>[
+      for (var i = 0; i < widget.children.length; i++)
+        if (i != active && i != outgoing) i,
+      if (outgoing != null && outgoing != active) outgoing,
+      active,
+    ];
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        for (final i in order)
+          _buildSlot(
+            i,
+            isActive: i == active,
+            isOutgoing: i == outgoing && outgoing != active,
+          ),
+      ],
+    );
+  }
+
+  Widget _buildSlot(
+    int i, {
+    required bool isActive,
+    required bool isOutgoing,
+  }) {
+    final child = widget.children[i];
+    if (!isActive && !isOutgoing) {
+      return Offstage(
+        key: ValueKey('tab-slot-$i'),
+        offstage: true,
+        child: child,
+      );
+    }
+    if (isOutgoing) {
+      return IgnorePointer(
+        key: ValueKey('tab-slot-$i'),
+        child: ArchivePlaneTransition(
+          animation: _ctrl,
+          kind: ArchivePlaneKind.outgoing,
+          direction: _dir,
+          child: child,
+        ),
+      );
+    }
+    return KeyedSubtree(
+      key: ValueKey('tab-slot-$i'),
+      child: _outgoing == null
+          ? child
+          : ArchivePlaneTransition(
+              animation: _ctrl,
+              kind: ArchivePlaneKind.incoming,
+              direction: _dir,
+              child: child,
+            ),
+    );
+  }
 }

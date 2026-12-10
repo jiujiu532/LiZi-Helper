@@ -6,6 +6,7 @@ import '../theme.dart';
 import 'widgets/confetti.dart';
 import 'home_page.dart';
 import 'widgets/lizi_motion.dart';
+import 'widgets/milk_glass.dart';
 import 'widgets/paper_chrome.dart';
 
 enum _StatusFilter { all, current, hasToken, noToken, todayFull }
@@ -21,6 +22,8 @@ class AccountsPage extends StatefulWidget {
     this.onRemoved,
     this.claiming = false,
     this.controller,
+    this.active = true,
+    this.visitEpoch = 0,
   });
 
   final Store? store;
@@ -30,6 +33,8 @@ class AccountsPage extends StatefulWidget {
   final ValueChanged<Iterable<String>>? onRemoved;
   final bool claiming;
   final HomeController? controller;
+  final bool active;
+  final int visitEpoch;
 
   @override
   State<AccountsPage> createState() => _AccountsPageState();
@@ -62,6 +67,21 @@ class _AccountsPageState extends State<AccountsPage> {
   }
 
   @override
+  void didUpdateWidget(AccountsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller?.removeListener(_onHome);
+      widget.controller?.addListener(_onHome);
+    }
+    if (oldWidget.store != widget.store && widget.store != null) {
+      _store = widget.store!;
+    }
+    if (!oldWidget.active && widget.active && mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
   void dispose() {
     widget.controller?.removeListener(_onHome);
     _searchCtrl.dispose();
@@ -69,21 +89,22 @@ class _AccountsPageState extends State<AccountsPage> {
   }
 
   void _onHome() {
-    if (!mounted) return;
+    if (!mounted || !widget.active) return;
     final snap = widget.controller?.snapshot;
     final y = snap?.dailyLimit ?? 0;
     final x = snap?.completedCount ?? 0;
-    if (widget.claiming && y > 0 && x >= y && !_burstForFull) {
+    final nowFull = y > 0 && x >= y;
+    if (nowFull && !_burstForFull && (widget.claiming || (snap?.lastClaimStatus?.contains('/') ?? false))) {
       _burstForFull = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
+        if (!mounted || !widget.active) return;
         burstConfetti(context, Offset(
           MediaQuery.sizeOf(context).width - 72,
           180,
         ));
       });
     }
-    if (!widget.claiming) _burstForFull = false;
+    if (!nowFull) _burstForFull = false;
     setState(() {});
   }
 
@@ -472,83 +493,42 @@ class _AccountsPageState extends State<AccountsPage> {
               padding: EdgeInsets.only(
                 bottom: LiziTheme.dockClearance(context) - 24,
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
+              child: PaperCircleButton(
+                tooltip: '添加账号',
+                size: 54,
+                filled: true,
+                onPressed: _loading ? null : () => _openEditor(),
+                child: const Icon(Icons.add_rounded, size: 26),
+              ),
+            ),
+      body: ArchiveGridBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              LiziMasthead(
+                title: _selecting ? '已选 ${_checked.length}' : '账号',
+                code: '02 / ACCOUNTS',
+                actions: [
                   if (!_loading && _store.accounts.isNotEmpty)
-                    PressScale(
+                    Padding(
+                      padding: const EdgeInsets.only(right: 4),
                       child: PaperCircleButton(
-                        tooltip: '筛选',
-                        size: 48,
-                        onPressed: _openFilter,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            CustomPaint(
-                              size: const Size(22, 22),
-                              painter: _SlidersPainter(
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                            ),
-                            if (_status != _StatusFilter.all ||
-                                _groupFilter != null)
-                              Positioned(
-                                right: -1,
-                                top: -1,
-                                child: Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context).colorScheme.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              ),
-                          ],
+                        tooltip: _selecting ? '取消选择' : '批量选择',
+                        onPressed: _selecting ? _leaveSelect : _enterSelect,
+                        child: Icon(
+                          _selecting
+                              ? Icons.close
+                              : Icons.checklist_rtl_rounded,
+                          size: 20,
                         ),
                       ),
                     ),
-                  if (!_loading && _store.accounts.isNotEmpty)
-                    const SizedBox(height: 12),
-                  PressScale(
-                    enabled: !_loading,
-                    child: PaperCircleButton(
-                      tooltip: '添加账号',
-                      size: 56,
-                      filled: true,
-                      onPressed: _loading ? null : () => _openEditor(),
-                      child: const Icon(Icons.add, size: 26),
-                    ),
-                  ),
                 ],
               ),
-            ),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            LiziMasthead(
-              title: _selecting ? '已选 ${_checked.length}' : '账号',
-              code: '02 / ACCOUNTS',
-              actions: [
-                if (!_loading && _store.accounts.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: PaperCircleButton(
-                      tooltip: _selecting ? '取消选择' : '批量选择',
-                      onPressed: _selecting ? _leaveSelect : _enterSelect,
-                      child: Icon(
-                        _selecting
-                            ? Icons.close
-                            : Icons.checklist_rtl_rounded,
-                        size: 20,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            Expanded(child: _buildBody()),
-          ],
+              Expanded(child: ScrollEdgeMist(child: _buildBody())),
+            ],
+          ),
         ),
       ),
     );
@@ -582,125 +562,235 @@ class _AccountsPageState extends State<AccountsPage> {
 
     final visible = _visible;
     final currentId = _store.current?.id;
+    final scheme = Theme.of(context).colorScheme;
+    final hasFilter = _status != _StatusFilter.all || _groupFilter != null;
+
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: TextField(
-            controller: _searchCtrl,
-            decoration: const InputDecoration(
-              hintText: '搜索邮箱、备注或分组',
-              prefixIcon: Icon(Icons.search, size: 20),
-              isDense: true,
+        ArchiveStagger(
+          index: 0,
+          epoch: widget.visitEpoch,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchCtrl,
+                    decoration: const InputDecoration(
+                      hintText: '搜索邮箱、备注或分组',
+                      prefixIcon: Icon(Icons.search_rounded, size: 20),
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                PressScale(
+                  scaleTo: 0.94,
+                  child: Tooltip(
+                    message: '筛选',
+                    child: Material(
+                      color: hasFilter
+                          ? scheme.primary.withValues(alpha: 0.14)
+                          : (scheme.brightness == Brightness.dark
+                              ? scheme.surfaceContainerLow
+                              : scheme.surfaceContainerLowest),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(
+                          color: hasFilter
+                              ? scheme.primary.withValues(alpha: 0.35)
+                              : scheme.outlineVariant.withValues(alpha: 0.42),
+                          width: 0.8,
+                        ),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: _openFilter,
+                        child: SizedBox(
+                          width: 44,
+                          height: 44,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              CustomPaint(
+                                size: const Size(20, 20),
+                                painter: _SlidersPainter(
+                                  color: hasFilter
+                                      ? scheme.primary
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                              if (hasFilter)
+                                Positioned(
+                                  right: 9,
+                                  top: 9,
+                                  child: Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: scheme.primary,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-        if (_selecting)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Theme.of(context)
-                    .colorScheme
-                    .surfaceContainerHighest
-                    .withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
+        AnimatedSize(
+          duration: LiziMotion.enter,
+          curve: LiziMotion.settle,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
+            duration: LiziMotion.enter,
+            switchInCurve: LiziMotion.settle,
+            switchOutCurve: LiziMotion.retract,
+            child: !_selecting
+                ? const SizedBox.shrink(key: ValueKey('batch-off'))
+                : Padding(
+                    key: const ValueKey('batch-on'),
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest
+                            .withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
                         child: Row(
                           children: [
-                            _MistChip(
-                              icon: Icons.done_all,
-                              label: '全选',
-                              onTap: _selectAllVisible,
+                            Expanded(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    _MistChip(
+                                      icon: Icons.done_all,
+                                      label: '全选',
+                                      onTap: _selectAllVisible,
+                                    ),
+                                    _MistChip(
+                                      icon: Icons.swap_horiz,
+                                      label: '反选',
+                                      onTap: _invertVisible,
+                                    ),
+                                    _MistChip(
+                                      icon: Icons.card_giftcard_outlined,
+                                      label: '领取',
+                                      emphasized: true,
+                                      onTap:
+                                          _checked.isEmpty ? null : _batchClaim,
+                                    ),
+                                    _MistChip(
+                                      icon: Icons.folder_outlined,
+                                      label: '改组',
+                                      onTap:
+                                          _checked.isEmpty ? null : _batchGroup,
+                                    ),
+                                    _MistChip(
+                                      icon: Icons.delete_outline,
+                                      label: '删除',
+                                      danger: true,
+                                      onTap: _checked.isEmpty
+                                          ? null
+                                          : _batchDelete,
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
-                            _MistChip(
-                              icon: Icons.swap_horiz,
-                              label: '反选',
-                              onTap: _invertVisible,
+                            const SizedBox(width: 4),
+                            Text(
+                              '${_checked.length}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
                             ),
-                            _MistChip(
-                              icon: Icons.card_giftcard_outlined,
-                              label: '领取',
-                              emphasized: true,
-                              onTap: _checked.isEmpty ? null : _batchClaim,
-                            ),
-                            _MistChip(
-                              icon: Icons.folder_outlined,
-                              label: '改组',
-                              onTap: _checked.isEmpty ? null : _batchGroup,
-                            ),
-                            _MistChip(
-                              icon: Icons.delete_outline,
-                              label: '删除',
-                              danger: true,
-                              onTap: _checked.isEmpty ? null : _batchDelete,
-                            ),
+                            const SizedBox(width: 8),
                           ],
                         ),
                       ),
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${_checked.length}',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ),
-              ),
-            ),
+                  ),
           ),
+        ),
         Expanded(
           child: visible.isEmpty
               ? const _FilterEmpty()
-              : ListView.separated(
+              : ListView(
                   primary: false,
                   padding: EdgeInsets.fromLTRB(
                     16,
                     0,
                     16,
-                    LiziTheme.dockClearance(context) + 120,
+                    LiziTheme.dockClearance(context) + 84,
                   ),
-                  itemCount: visible.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, index) {
-                    final account = visible[index];
-                    final live = widget.controller?.liveOf(account.id);
-                    final today = live ?? _store.todayProgress(account.id);
-                    final claimingThis =
-                        widget.controller?.isClaiming(account.id) == true;
-                    final queuedThis =
-                        widget.controller?.isQueued(account.id) == true;
-                    return _AccountTile(
-                      account: account,
-                      selected: account.id == currentId,
-                      selecting: _selecting,
-                      checked: _checked.contains(account.id),
-                      claiming: claimingThis,
-                      queued: queuedThis,
-                      completed: today.$1,
-                      dailyLimit: today.$2,
-                      claimedTotal: _store.claimedCountFor(account.id),
-                      successRate: _store.successRateFor(account.id),
-                      onTap: () => _select(account),
-                      onEdit: () => _openEditor(existing: account),
-                      onDelete: () => _confirmDelete(account),
-                      onClaim: widget.onClaimAccount == null || claimingThis
-                          ? null
-                          : () => widget.onClaimAccount!(account),
-                    );
-                  },
+                  children: [
+                    ArchiveStagger(
+                      index: 1,
+                      epoch: widget.visitEpoch,
+                      child: PaperGroupCard(
+                        dividerIndent: 60,
+                        children: [
+                          for (final account in visible)
+                            Builder(
+                              builder: (_) {
+                                final live =
+                                    widget.controller?.liveOf(account.id);
+                                final today =
+                                    live ?? _store.todayProgress(account.id);
+                                final claimingThis =
+                                    widget.controller?.isClaiming(account.id) ==
+                                        true;
+                                final queuedThis =
+                                    widget.controller?.isQueued(account.id) ==
+                                        true;
+                                return _AccountTile(
+                                  account: account,
+                                  selected: account.id == currentId,
+                                  selecting: _selecting,
+                                  checked: _checked.contains(account.id),
+                                  claiming: claimingThis,
+                                  queued: queuedThis,
+                                  completed: today.$1,
+                                  dailyLimit: today.$2,
+                                  claimedTotal:
+                                      _store.claimedCountFor(account.id),
+                                  successRate:
+                                      _store.successRateFor(account.id),
+                                  onTap: () => _select(account),
+                                  onEdit: () => _openEditor(existing: account),
+                                  onDelete: () => _confirmDelete(account),
+                                  onClaim: widget.onClaimAccount == null ||
+                                          claimingThis
+                                      ? null
+                                      : () => widget.onClaimAccount!(account),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
         ),
       ],
@@ -807,123 +897,238 @@ class _AccountTile extends StatelessWidget {
     final mail = account.email.trim();
     final titledByMail = nick.isEmpty || nick == mail;
     final title = titledByMail ? mail : nick;
-    final bits = <String>[
+    final metaParts = <String>[
       if (!titledByMail) mail,
       if (account.group.trim().isNotEmpty) account.groupLabel,
-      if (selected) '当前',
     ];
-    return Card(
-      color: selected ? scheme.secondaryContainer : null,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-          child: Row(
-            children: [
-              if (selecting)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: Icon(
-                    checked
-                        ? Icons.check_circle
-                        : Icons.circle_outlined,
-                    size: 22,
-                    color: checked ? scheme.primary : scheme.outline,
-                  ),
-                )
-              else
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? scheme.primary
-                        : scheme.surfaceContainerHighest,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    selected ? Icons.check : Icons.person_outline,
-                    size: 16,
-                    color: selected
-                        ? scheme.onPrimary
-                        : scheme.onSurfaceVariant,
-                  ),
-                ),
-              if (!selecting) const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
+    final y = dailyLimit <= 0 ? 3 : dailyLimit;
+    final x = completed.clamp(0, y);
+    final done = x >= y;
+    final progress = x / y;
+
+    return InkWell(
+      onTap: () {
+        LiziHaptics.selection(context);
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: LiziMotion.enter,
+        curve: LiziMotion.settle,
+        color: selected
+            ? scheme.primary.withValues(alpha: 0.055)
+            : Colors.transparent,
+        padding: const EdgeInsets.fromLTRB(14, 13, 8, 13),
+        child: Row(
+          children: [
+            AnimatedSwitcher(
+              duration: LiziMotion.enter,
+              switchInCurve: LiziMotion.springOut,
+              transitionBuilder: (child, anim) => ScaleTransition(
+                scale: Tween<double>(begin: 0.82, end: 1.0).animate(anim),
+                child: FadeTransition(opacity: anim, child: child),
+              ),
+              child: selecting
+                  ? Padding(
+                      key: ValueKey('sel-$checked'),
+                      padding: const EdgeInsets.only(right: 12),
+                      child: Icon(
+                        checked
+                            ? Icons.check_circle_rounded
+                            : Icons.circle_outlined,
+                        size: 22,
+                        color: checked ? scheme.primary : scheme.outline,
                       ),
-                    ),
-                    if (bits.isNotEmpty)
-                      Text(
-                        bits.join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: scheme.onSurfaceVariant,
+                    )
+                  : Padding(
+                      key: ValueKey('av-$selected'),
+                      padding: const EdgeInsets.only(right: 12),
+                      child: AnimatedContainer(
+                        duration: LiziMotion.enter,
+                        curve: LiziMotion.settle,
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? scheme.primary
+                              : scheme.surfaceContainerHigh,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          selected
+                              ? Icons.check_rounded
+                              : Icons.person_outline_rounded,
+                          size: 17,
+                          color: selected
+                              ? scheme.onPrimary
+                              : scheme.onSurfaceVariant,
                         ),
                       ),
-                    const SizedBox(height: 6),
+                    ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14.5,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      if (selected) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 1.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            '当前',
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (metaParts.isNotEmpty) ...[
+                    const SizedBox(height: 2),
                     Text(
-                      '今日 $completed/$dailyLimit  ·  累计 $claimedTotal  ·  成功率 ${(successRate * 100).round()}%',
+                      metaParts.join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 10,
-                        letterSpacing: 0.2,
+                        fontSize: 11.5,
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
                   ],
+                  const SizedBox(height: 4),
+                  Text(
+                    '今日 $x/$y · 累计 $claimedTotal · ${(successRate * 100).round()}%',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (!selecting) ...[
+              const SizedBox(width: 8),
+              // 行内仅保留 1 个清爽的无阴影主操作钮 + 1 个收纳编辑/删除的更多菜单
+              PressScale(
+                enabled: onClaim != null,
+                scaleTo: 0.92,
+                child: ClaimRing(
+                  progress: progress,
+                  size: 40,
+                  stroke: 2.0,
+                  child: Material(
+                    color: done
+                        ? scheme.primary.withValues(alpha: 0.14)
+                        : scheme.primary,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onClaim,
+                      child: SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Tooltip(
+                          message: claiming
+                              ? '领取中'
+                              : (queued ? '排队中' : (done ? '今日已满' : '领取')),
+                          child: AnimatedSwitcher(
+                            duration: LiziMotion.enter,
+                            switchInCurve: LiziMotion.springOut,
+                            transitionBuilder: (child, anim) => ScaleTransition(
+                              scale: Tween<double>(begin: 0.72, end: 1.0)
+                                  .animate(anim),
+                              child: FadeTransition(opacity: anim, child: child),
+                            ),
+                            child: Icon(
+                              key: ValueKey('$claiming-$done'),
+                              claiming
+                                  ? Icons.hourglass_top_rounded
+                                  : (done
+                                      ? Icons.check_rounded
+                                      : Icons.card_giftcard_rounded),
+                              size: 16,
+                              color: done ? scheme.primary : scheme.onPrimary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
-              if (!selecting) ...[
-                PaperCircleButton(
-                  tooltip: '编辑',
-                  onPressed: onEdit,
-                  child: const Icon(Icons.edit_outlined),
+              PopupMenuButton<String>(
+                tooltip: '更多操作',
+                padding: EdgeInsets.zero,
+                icon: Icon(
+                  Icons.more_vert_rounded,
+                  size: 20,
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
                 ),
-                const SizedBox(width: 6),
-                PaperCircleButton(
-                  tooltip: '删除',
-                  onPressed: onDelete,
-                  foregroundColor: scheme.error,
-                  child: const Icon(Icons.delete_outline),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                const SizedBox(width: 6),
-                Builder(
-                  builder: (btnCtx) {
-                    final y = dailyLimit <= 0 ? 3 : dailyLimit;
-                    final x = completed.clamp(0, y);
-                    final progress = claiming ? x / y : x / y;
-                    return ClaimRing(
-                      progress: progress,
-                      size: 46,
-                      child: PaperCircleButton(
-                        tooltip: claiming
-                            ? '领取中'
-                            : (queued ? '排队中' : '领取'),
-                        filled: true,
-                        onPressed: onClaim,
-                        child: const Icon(Icons.card_giftcard_outlined),
-                      ),
-                    );
-                  },
-                ),
-              ],
+                onSelected: (v) {
+                  if (v == 'edit') onEdit();
+                  if (v == 'delete') onDelete();
+                },
+                itemBuilder: (ctx) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Row(
+                      children: [
+                        Icon(Icons.edit_outlined, size: 18),
+                        SizedBox(width: 10),
+                        Text('编辑账号'),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.delete_outline_rounded,
+                          size: 18,
+                          color: scheme.error,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          '删除账号',
+                          style: TextStyle(color: scheme.error),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

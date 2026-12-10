@@ -1,0 +1,5 @@
+Bundled open-source Chinese fonts (SIL Open Font License 1.1):
+- LXGWWenKaiLite-Regular.ttf : LXGW WenKai Lite (https://github.com/lxgw/LxgwWenKai-Lite)
+- ChillRoundM.otf            : ChillRoundM / 寒蝉全圆体 (https://github.com/Warren2060/ChillRound)
+- ZhuqueFangsong-Regular.ttf : Zhuque Fangsong / 朱雀仿宋 (https://github.com/TrionesType/zhuque)
+- LXGWMarkerGothic-Regular.ttf : LXGW Marker Gothic / 霞鹜漫黑 (https://github.com/lxgw/LxgwMarkerGothic)

@@ -17,14 +17,35 @@ import '../native/helper_channel.dart';
 class Store {
   static const String fileName = 'lizi_store.json';
   static const int version = 1;
+  static const int maxSessions = 2000;
 
   final HelperChannel channel;
   List<Account> accounts;
   List<Session> sessions;
   String? currentAccountId;
   ScheduleConfig schedule;
-  /// 外观主题：paper / amber / forest / zinc / rose。
+  /// 外观主题：12 套预设（含纯白/纯黑）+ custom。
   String themeId;
+  /// 图片取色得到的自定义莫奈主色（ARGB）。
+  int? customSeed;
+  /// 明暗外观模式：system / light / dark。
+  String themeMode;
+  /// 字体风格：system / wenkai / round / fangsong / marker / serif / custom。
+  String fontId;
+  /// 用户导入的本地自定义字体路径。
+  String customFontPath;
+  /// 用户导入的本地自定义字体展示名。
+  String customFontName;
+  /// 首页背景模式：defaultArt / customImage / archiveOnly。
+  String coverMode;
+  /// 用户自选顶部背景在应用私有目录中的本地路径。
+  String customCoverPath;
+  /// 首页顶部背景不透明度（0.20 – 1.0，默认 0.75，用户可自由调节）。
+  double coverOpacity;
+  /// 低性能模式：关闭毛玻璃模糊与复杂图标弹簧动效。
+  bool lowPerformance;
+  /// 细腻触觉反馈开关。
+  bool hapticsEnabled;
   String webdavUrl;
   String webdavUser;
   String webdavPassword;
@@ -40,7 +61,17 @@ class Store {
         accounts = [],
         sessions = [],
         schedule = const ScheduleConfig(),
-        themeId = 'paper',
+        themeId = 'mist',
+        customSeed = null,
+        themeMode = 'system',
+        fontId = 'system',
+        customFontPath = '',
+        customFontName = '',
+        coverMode = 'defaultArt',
+        customCoverPath = '',
+        coverOpacity = 0.75,
+        lowPerformance = false,
+        hapticsEnabled = true,
         webdavUrl = '',
         webdavUser = '',
         webdavPassword = '',
@@ -65,6 +96,26 @@ class Store {
   int? _lifeClaimed;
   int _okGen = -1;
   int? _okCount;
+  int _accStatsGen = -1;
+  int _accStatsLen = -1;
+  String _accStatsLastId = '';
+  String _accStatsDay = '';
+  Map<String, _AccountStat>? _accStats;
+
+  /// 当应用从后台切回前台时，重读磁盘（同步后台定时领取 FGS 写入的新会话与令牌）。
+  Future<bool> reloadFromDisk() async {
+    await _saveChain.catchError((_) {});
+    final f = await _storeFile();
+    if (!await f.exists()) return false;
+    try {
+      final raw = jsonDecode(await f.readAsString());
+      if (raw is Map) {
+        _applyMap(raw.cast<String, Object?>());
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
 
   Future<File> _storeFile() async {
     if (_file != null) return _file!;
@@ -119,6 +170,17 @@ class Store {
       (j['schedule'] as Map?)?.cast<String, Object?>(),
     );
     themeId = normalizeThemeId(j['themeId'] as String?);
+    final rawSeed = j['customSeed'];
+    customSeed = rawSeed is int ? rawSeed : null;
+    themeMode = normalizeThemeMode(j['themeMode'] as String?);
+    fontId = normalizeFontId(j['fontId'] as String?);
+    customFontPath = (j['customFontPath'] as String?) ?? '';
+    customFontName = (j['customFontName'] as String?) ?? '';
+    coverMode = normalizeCoverMode(j['coverMode'] as String?);
+    customCoverPath = (j['customCoverPath'] as String?) ?? '';
+    coverOpacity = clampCoverOpacity(j['coverOpacity'] ?? j['coverClarity']);
+    lowPerformance = j['lowPerformance'] == true;
+    hapticsEnabled = j['hapticsEnabled'] != false;
     webdavUrl = (j['webdavUrl'] as String?) ?? '';
     webdavUser = (j['webdavUser'] as String?) ?? '';
     webdavPassword = (j['webdavPassword'] as String?) ?? '';
@@ -179,15 +241,168 @@ class Store {
     await save();
   }
 
-  static const themeIds = ['paper', 'amber', 'forest', 'zinc', 'rose'];
+  static const themeIds = [
+    'mist',
+    'sea',
+    'iris',
+    'rouge',
+    'wheat',
+    'graphite',
+    'sakura',
+    'sky',
+    'jade',
+    'amber_tea',
+    'pure_white',
+    'pure_black',
+    'custom',
+  ];
+
+  static const coverModes = ['defaultArt', 'customImage', 'archiveOnly'];
+  static const themeModes = ['system', 'light', 'dark'];
+  static const fontIds = [
+    'system',
+    'wenkai',
+    'round',
+    'fangsong',
+    'marker',
+    'serif',
+    'custom',
+  ];
+
+  static String normalizeFontId(String? raw) {
+    final id = (raw ?? '').trim();
+    return fontIds.contains(id) ? id : 'system';
+  }
 
   static String normalizeThemeId(String? raw) {
     final id = (raw ?? '').trim();
-    return themeIds.contains(id) ? id : 'paper';
+    switch (id) {
+      case 'paper':
+      case 'forest':
+      case 'mist':
+        return 'mist';
+      case 'sea':
+        return 'sea';
+      case 'iris':
+        return 'iris';
+      case 'rose':
+      case 'rouge':
+        return 'rouge';
+      case 'amber':
+      case 'wheat':
+        return 'wheat';
+      case 'zinc':
+      case 'graphite':
+        return 'graphite';
+      case 'sakura':
+        return 'sakura';
+      case 'sky':
+        return 'sky';
+      case 'jade':
+        return 'jade';
+      case 'amber_tea':
+        return 'amber_tea';
+      case 'white':
+      case 'pure_white':
+        return 'pure_white';
+      case 'black':
+      case 'pure_black':
+        return 'pure_black';
+      case 'custom':
+        return 'custom';
+      default:
+        return 'mist';
+    }
+  }
+
+  static String normalizeCoverMode(String? raw) {
+    final m = (raw ?? '').trim();
+    return coverModes.contains(m) ? m : 'defaultArt';
+  }
+
+  static double clampCoverOpacity(Object? raw) {
+    final v = raw is num ? raw.toDouble() : 0.75;
+    return v.clamp(0.20, 1.0);
+  }
+
+  static String normalizeThemeMode(String? raw) {
+    final m = (raw ?? '').trim();
+    return themeModes.contains(m) ? m : 'system';
+  }
+
+  String get appearanceHubLabel {
+    final name = switch (themeId) {
+      'mist' => '雾松',
+      'sea' => '浅海',
+      'iris' => '鸢尾',
+      'rouge' => '胭脂',
+      'wheat' => '麦穗',
+      'graphite' => '石墨',
+      'sakura' => '樱吹',
+      'sky' => '晴岚',
+      'jade' => '翠竹',
+      'amber_tea' => '琥珀',
+      'pure_white' => '纯白',
+      'pure_black' => '纯黑',
+      'custom' => '图片取色',
+      _ => '雾松',
+    };
+    final fontTag = switch (fontId) {
+      'wenkai' => '霞鹜文楷',
+      'round' => '寒蝉圆体',
+      'fangsong' => '朱雀仿宋',
+      'marker' => '霞鹜漫黑',
+      'serif' => '系统衬线',
+      'custom' => customFontName.trim().isNotEmpty
+          ? customFontName.trim()
+          : '本地字体',
+      _ => null,
+    };
+    if (fontTag != null) return '$name · $fontTag';
+    final modeTag = switch (themeMode) {
+      'light' => '浅色',
+      'dark' => '深色',
+      _ => lowPerformance ? '轻量模式' : '莫奈玻璃',
+    };
+    return '$name · $modeTag';
   }
 
   Future<void> setThemeId(String id) async {
     themeId = normalizeThemeId(id);
+    await save();
+  }
+
+  Future<void> setAppearance({
+    String? themeId,
+    int? customSeed,
+    bool clearCustomSeed = false,
+    String? themeMode,
+    String? fontId,
+    String? customFontPath,
+    String? customFontName,
+    String? coverMode,
+    String? customCoverPath,
+    double? coverOpacity,
+    bool? lowPerformance,
+    bool? hapticsEnabled,
+  }) async {
+    if (themeId != null) this.themeId = normalizeThemeId(themeId);
+    if (clearCustomSeed) {
+      this.customSeed = null;
+    } else if (customSeed != null) {
+      this.customSeed = customSeed;
+    }
+    if (themeMode != null) this.themeMode = normalizeThemeMode(themeMode);
+    if (fontId != null) this.fontId = normalizeFontId(fontId);
+    if (customFontPath != null) this.customFontPath = customFontPath;
+    if (customFontName != null) this.customFontName = customFontName;
+    if (coverMode != null) this.coverMode = normalizeCoverMode(coverMode);
+    if (customCoverPath != null) this.customCoverPath = customCoverPath;
+    if (coverOpacity != null) {
+      this.coverOpacity = clampCoverOpacity(coverOpacity);
+    }
+    if (lowPerformance != null) this.lowPerformance = lowPerformance;
+    if (hapticsEnabled != null) this.hapticsEnabled = hapticsEnabled;
     await save();
   }
 
@@ -226,7 +441,7 @@ class Store {
     accounts = [a1, a2];
     currentAccountId = a1.id;
     schedule = const ScheduleConfig(
-      enabled: true,
+      enabled: false,
       mode: 'daily',
       hour: 9,
       minute: 5,
@@ -278,15 +493,23 @@ class Store {
   }
 
   Future<void> save() {
-    _saveChain = _saveChain.then((_) => _writeAtomic());
+    // 吞掉前序写入失败，防止单次 I/O 异常永久毒化整条持久化链
+    _saveChain = _saveChain.catchError((_) {}).then((_) => _writeAtomic());
     return _saveChain;
+  }
+
+  void _trimSessions() {
+    if (sessions.length <= maxSessions) return;
+    sessions.sort((a, b) => a.startedAt.compareTo(b.startedAt));
+    sessions = sessions.sublist(sessions.length - maxSessions);
   }
 
   Future<void> _writeAtomic() async {
     final f = await _storeFile();
     final tmp = File('${f.path}.tmp');
+    // 落盘使用紧凑 JSON（较缩进格式减少约 35% 临时大字符串分配与磁盘占用），exportJson 仍保留缩进供备份查看
     await tmp.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(toJson()),
+      jsonEncode(toJson()),
       encoding: utf8,
     );
     if (await f.exists()) {
@@ -302,6 +525,16 @@ class Store {
         'currentAccountId': currentAccountId ?? '',
         'schedule': schedule.toJson(),
         'themeId': themeId,
+        'customSeed': customSeed,
+        'themeMode': themeMode,
+        'fontId': fontId,
+        'customFontPath': customFontPath,
+        'customFontName': customFontName,
+        'coverMode': coverMode,
+        'customCoverPath': customCoverPath,
+        'coverOpacity': coverOpacity,
+        'lowPerformance': lowPerformance,
+        'hapticsEnabled': hapticsEnabled,
         'webdavUrl': webdavUrl,
         'webdavUser': webdavUser,
         'webdavPassword': webdavPassword,
@@ -374,6 +607,9 @@ class Store {
     if (incoming['themeId'] is String) {
       themeId = normalizeThemeId(incoming['themeId'] as String);
     }
+    if (incoming['themeMode'] is String) {
+      themeMode = normalizeThemeMode(incoming['themeMode'] as String);
+    }
     if (incoming['webdavUrl'] is String) {
       webdavUrl = incoming['webdavUrl'] as String;
     }
@@ -390,6 +626,7 @@ class Store {
       claimLanes = clampLanes(incoming['claimLanes']);
     }
     preview = false;
+    _trimSessions();
     if (currentAccountId == null ||
         accounts.every((a) => a.id != currentAccountId)) {
       currentAccountId = accounts.isEmpty ? null : accounts.first.id;
@@ -430,6 +667,7 @@ class Store {
       accounts.add(acc);
       currentAccountId = acc.id;
     }
+    preview = false;
     await save();
   }
 
@@ -454,6 +692,7 @@ class Store {
       group: group.trim(),
     );
     accounts.add(acc);
+    preview = false;
     currentAccountId ??= acc.id;
     await save();
     return acc;
@@ -511,18 +750,71 @@ class Store {
     if (changed) await save();
   }
 
+  Map<String, _AccountStat> _indexForDay(String dayKey) {
+    final curLen = sessions.length;
+    final curLast = curLen == 0 ? '' : sessions.last.id;
+    if (_accStats != null &&
+        _accStatsGen == _sessionGen &&
+        _accStatsLen == curLen &&
+        _accStatsLastId == curLast &&
+        _accStatsDay == dayKey) {
+      return _accStats!;
+    }
+    final perAccTotal = <String, int>{};
+    final perAccOk = <String, int>{};
+    final perAccDayPeak = <String, Map<String, int>>{};
+    final perAccTodayLatest = <String, Session>{};
+
+    for (final s in sessions) {
+      final id = s.accountId;
+      perAccTotal[id] = (perAccTotal[id] ?? 0) + 1;
+      if (!s.ok) continue;
+      perAccOk[id] = (perAccOk[id] ?? 0) + 1;
+      final dk = _dayKey(s.startedAt.toLocal());
+      final dayMap = perAccDayPeak.putIfAbsent(id, () => <String, int>{});
+      final prev = dayMap[dk] ?? 0;
+      if (s.toCount > prev) {
+        dayMap[dk] = s.toCount;
+      } else {
+        dayMap.putIfAbsent(dk, () => 0);
+      }
+      if (dk == dayKey) {
+        final cur = perAccTodayLatest[id];
+        if (cur == null || s.startedAt.isAfter(cur.startedAt)) {
+          perAccTodayLatest[id] = s;
+        }
+      }
+    }
+
+    final out = <String, _AccountStat>{};
+    for (final id in perAccTotal.keys) {
+      var claimed = 0;
+      final dayMap = perAccDayPeak[id];
+      if (dayMap != null) {
+        for (final v in dayMap.values) {
+          claimed += v > 0 ? v : 1;
+        }
+      }
+      out[id] = _AccountStat(
+        totalSessions: perAccTotal[id] ?? 0,
+        okSessions: perAccOk[id] ?? 0,
+        claimedTotal: claimed,
+        todayLatestOk: perAccTodayLatest[id],
+      );
+    }
+    _accStats = out;
+    _accStatsGen = _sessionGen;
+    _accStatsLen = curLen;
+    _accStatsLastId = curLast;
+    _accStatsDay = dayKey;
+    return out;
+  }
+
   /// 该号今天最近一次成功会话是否已刷满。没有今日成功会话则否。
   bool todayFull(String accountId, {DateTime? now}) {
     final today = now ?? DateTime.now();
     final key = _dayKey(DateTime(today.year, today.month, today.day));
-    Session? latest;
-    for (final s in sessions) {
-      if (s.accountId != accountId || !s.ok) continue;
-      if (_dayKey(s.startedAt.toLocal()) != key) continue;
-      if (latest == null || s.startedAt.isAfter(latest.startedAt)) {
-        latest = s;
-      }
-    }
+    final latest = _indexForDay(key)[accountId]?.todayLatestOk;
     if (latest == null) return false;
     return latest.dailyLimit > 0 && latest.toCount >= latest.dailyLimit;
   }
@@ -531,30 +823,16 @@ class Store {
   (int, int) todayProgress(String accountId, {DateTime? now}) {
     final today = now ?? DateTime.now();
     final key = _dayKey(DateTime(today.year, today.month, today.day));
-    Session? latest;
-    for (final s in sessions) {
-      if (s.accountId != accountId || !s.ok) continue;
-      if (_dayKey(s.startedAt.toLocal()) != key) continue;
-      if (latest == null || s.startedAt.isAfter(latest.startedAt)) {
-        latest = s;
-      }
-    }
+    final latest = _indexForDay(key)[accountId]?.todayLatestOk;
     if (latest == null) return (0, 3);
     final y = latest.dailyLimit > 0 ? latest.dailyLimit : 3;
     return (latest.toCount.clamp(0, y), y);
   }
 
   int claimedCountFor(String accountId) {
-    final days = <String>{};
-    for (final s in sessions) {
-      if (s.accountId != accountId || !s.ok) continue;
-      days.add(_dayKey(s.startedAt.toLocal()));
-    }
-    var n = 0;
-    for (final d in days) {
-      n += claimedOnDay(sessions, accountId, d);
-    }
-    return n;
+    final today = DateTime.now();
+    final key = _dayKey(DateTime(today.year, today.month, today.day));
+    return _indexForDay(key)[accountId]?.claimedTotal ?? 0;
   }
 
   /// 当天该号领到的次数。toCount 是服务端当日累计，同号多次会话只取最大累计，
@@ -577,15 +855,11 @@ class Store {
   }
 
   double successRateFor(String accountId) {
-    var total = 0;
-    var ok = 0;
-    for (final s in sessions) {
-      if (s.accountId != accountId) continue;
-      total++;
-      if (s.ok) ok++;
-    }
-    if (total == 0) return 0;
-    return ok / total;
+    final today = DateTime.now();
+    final key = _dayKey(DateTime(today.year, today.month, today.day));
+    final stat = _indexForDay(key)[accountId];
+    if (stat == null || stat.totalSessions == 0) return 0;
+    return stat.okSessions / stat.totalSessions;
   }
 
   /// 全部账号今日已领 / 上限。每号默认 3 次，可被 [live] 覆盖（领取过程中）。
@@ -665,6 +939,7 @@ class Store {
           )
         : session;
     sessions.add(withId);
+    _trimSessions();
     bumpSessionStats();
     await save();
     return withId;
@@ -829,4 +1104,18 @@ class Store {
         .toRadixString(36);
     return '$prefix-$v-$r';
   }
+}
+
+class _AccountStat {
+  const _AccountStat({
+    required this.totalSessions,
+    required this.okSessions,
+    required this.claimedTotal,
+    required this.todayLatestOk,
+  });
+
+  final int totalSessions;
+  final int okSessions;
+  final int claimedTotal;
+  final Session? todayLatestOk;
 }

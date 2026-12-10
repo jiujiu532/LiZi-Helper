@@ -118,29 +118,38 @@ public class LoginClient {
     }
 
     static String httpPost(String url, String jsonBody) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-        c.setRequestMethod("POST");
-        c.setDoOutput(true);
-        c.setInstanceFollowRedirects(false);
-        c.setConnectTimeout(15000);
-        c.setReadTimeout(15000);
-        c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-        c.setRequestProperty("Accept", "application/json");
-        c.setRequestProperty("user-agent", UA);
-        OutputStream os = c.getOutputStream();
-        os.write(jsonBody.getBytes("UTF-8"));
-        os.flush();
-        os.close();
-        int http = c.getResponseCode();
-        InputStream in = http >= 400 ? c.getErrorStream() : c.getInputStream();
-        if (in == null) {
-            return "{\"code\":" + http + ",\"msg\":\"HTTP " + http + " 空响应\"}";
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(15000);
+            c.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty("user-agent", UA);
+            try (OutputStream os = c.getOutputStream()) {
+                os.write(jsonBody.getBytes("UTF-8"));
+                os.flush();
+            }
+            int http = c.getResponseCode();
+            InputStream in = http >= 400 ? c.getErrorStream() : c.getInputStream();
+            if (in == null) {
+                return "{\"code\":" + http + ",\"msg\":\"HTTP " + http + " 空响应\"}";
+            }
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"))) {
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = r.readLine()) != null) sb.append(line);
+                return sb.toString();
+            }
+        } finally {
+            if (c != null) {
+                try {
+                    c.disconnect();
+                } catch (Exception ignored) { }
+            }
         }
-        BufferedReader r = new BufferedReader(new InputStreamReader(in, "UTF-8"));
-        StringBuilder sb = new StringBuilder();
-        String line;
-        while ((line = r.readLine()) != null) sb.append(line);
-        r.close();
-        return sb.toString();
     }
 }

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- M1 星格 L 碑: 512x512 exact geometry mapped cleanly inside Android 66dp safe zone -->
+    <group
+        android:translateX="16.624"
+        android:translateY="16.624"
+        android:scaleX="0.146"
+        android:scaleY="0.146">
+        <!-- Architectural rounded pure-white L monolith -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M156,132 H194 C208,132 216,140 216,154 V280 C216,290 224,298 234,298 H358 C372,298 380,306 380,320 V356 C380,370 370,380 356,380 H156 C142,380 132,370 132,356 V156 C132,142 142,132 156,132 Z" />
+        <!-- Concave 4-point geometric spark nestled in upper-right pocket -->
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M316,128 C319,180 332,193 384,196 C332,199 319,212 316,264 C313,212 300,199 248,196 C300,193 313,180 316,128 Z" />
+    </group>
+</vector>

@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme.dart';
 import 'lizi_motion.dart';
+import 'milk_glass.dart';
 
-/// 档案分区头：编号 + 标题 + 细线。
+/// 档案标尺分区头：`01 / CODE ────────────── ▪` + 标题 + 副标题。
 class PaperSection extends StatelessWidget {
   const PaperSection({
     super.key,
@@ -15,7 +16,7 @@ class PaperSection extends StatelessWidget {
     this.trailing,
   });
 
-  /// 空则不画编号行（不要 RANGE / 14D 那种细条）。
+  /// 空则不画编号标尺行。
   final String code;
   final String title;
   final String subtitle;
@@ -32,14 +33,35 @@ class PaperSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (code.isNotEmpty) ...[
-            Text(
-              code,
-              style: TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 10,
-                letterSpacing: 1.4,
-                color: scheme.onSurfaceVariant,
-              ),
+            Row(
+              children: [
+                Text(
+                  code,
+                  style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 10,
+                    letterSpacing: 1.35,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Container(
+                    height: 0.8,
+                    color: scheme.outlineVariant.withValues(alpha: 0.8),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 3.5,
+                  height: 3.5,
+                  decoration: BoxDecoration(
+                    color: scheme.primary.withValues(alpha: 0.72),
+                    borderRadius: BorderRadius.circular(0.8),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
           ],
@@ -64,8 +86,8 @@ class PaperSection extends StatelessWidget {
                       Text(
                         subtitle,
                         style: TextStyle(
-                          fontSize: 13,
-                          height: 1.4,
+                          fontSize: 12.5,
+                          height: 1.42,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
@@ -80,6 +102,121 @@ class PaperSection extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 统一分组容器：把同一组多条设置/账号/记录收在一张干净的柔白卡片里，
+/// 内部用极细缩进分割线区分，彻底告别「砖块叠罗汉」。
+class PaperGroupCard extends StatelessWidget {
+  const PaperGroupCard({
+    super.key,
+    required this.children,
+    this.dividerIndent = 16,
+  });
+
+  final List<Widget> children;
+  final double dividerIndent;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final items = <Widget>[];
+    for (var i = 0; i < children.length; i++) {
+      if (i > 0) {
+        items.add(
+          Divider(
+            height: 0.6,
+            thickness: 0.6,
+            indent: dividerIndent,
+            endIndent: 16,
+            color: scheme.outlineVariant.withValues(alpha: 0.48),
+          ),
+        );
+      }
+      items.add(children[i]);
+    }
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: items,
+      ),
+    );
+  }
+}
+
+/// 分组容器内的列表项（无独立外框，用于 [PaperGroupCard] 内部）。
+class PaperGroupRow extends StatelessWidget {
+  const PaperGroupRow({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.leading,
+    this.trailing,
+  });
+
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final Widget? leading;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return PressScale(
+      enabled: onTap != null,
+      scaleTo: 0.985,
+      child: InkWell(
+        onTap: onTap == null
+            ? null
+            : () {
+                LiziHaptics.selection(context);
+                onTap!();
+              },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 13, 14, 13),
+          child: Row(
+            children: [
+              if (leading != null) ...[
+                leading!,
+                const SizedBox(width: 13),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              trailing ??
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.72),
+                  ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -107,48 +244,49 @@ class PaperMenuTile extends StatelessWidget {
     return PressScale(
       enabled: onTap != null,
       child: Card(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(LiziTheme.radiusCard),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-          child: Row(
-            children: [
-              if (leading != null) ...[
-                leading!,
-                const SizedBox(width: 12),
-              ],
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(LiziTheme.radiusCard),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(15, 14, 12, 14),
+            child: Row(
+              children: [
+                if (leading != null) ...[
+                  leading!,
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: scheme.onSurfaceVariant,
+                      const SizedBox(height: 3),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: scheme.onSurfaceVariant,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ),
-              trailing ??
-                  Icon(
-                    Icons.chevron_right,
-                    color: scheme.onSurfaceVariant,
+                    ],
                   ),
-            ],
+                ),
+                trailing ??
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -190,7 +328,6 @@ class PaperEyeButton extends StatelessWidget {
     );
   }
 }
-
 
 enum PaperChoiceTone { ink, mist }
 
@@ -243,6 +380,7 @@ class _WrapChoice<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     final mist = tone == PaperChoiceTone.mist;
     return Wrap(
       spacing: 8,
@@ -256,20 +394,25 @@ class _WrapChoice<T> extends StatelessWidget {
               child: AnimatedContainer(
                 duration: LiziMotion.enter,
                 curve: LiziMotion.settle,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: e.key == value
                       ? (mist
-                          ? scheme.surfaceContainerHighest
-                          : scheme.onSurface)
-                      : scheme.surfaceContainerLowest,
+                          ? scheme.primary.withValues(alpha: dark ? 0.22 : 0.14)
+                          : scheme.primary)
+                      : (dark
+                          ? scheme.surfaceContainer
+                          : scheme.surfaceContainerLowest),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: e.key == value
                         ? (mist
-                            ? scheme.surfaceContainerHighest
-                            : scheme.onSurface)
-                        : scheme.outlineVariant,
+                            ? scheme.primary.withValues(alpha: 0.42)
+                            : scheme.primary)
+                        : (dark
+                            ? Colors.white.withValues(alpha: 0.10)
+                            : scheme.outlineVariant),
                   ),
                 ),
                 child: Text(
@@ -277,8 +420,8 @@ class _WrapChoice<T> extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: e.key == value && !mist
-                        ? scheme.surface
+                    color: e.key == value
+                        ? (mist ? scheme.primary : scheme.onPrimary)
                         : scheme.onSurface,
                   ),
                 ),
@@ -304,6 +447,7 @@ class _SegmentedChoice<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     final keys = options.keys.toList();
     var index = keys.indexOf(value);
     if (index < 0) index = 0;
@@ -313,25 +457,44 @@ class _SegmentedChoice<T> extends StatelessWidget {
         final w = constraints.maxWidth;
         final slot = w / n;
         return Container(
-          height: 40,
+          height: 42,
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerLowest,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: scheme.outlineVariant),
+            color: dark
+                ? scheme.surfaceContainerLow
+                : scheme.surfaceContainerLowest,
+            borderRadius: BorderRadius.circular(21),
+            border: Border.all(
+              color: dark
+                  ? Colors.white.withValues(alpha: 0.10)
+                  : scheme.outlineVariant,
+            ),
           ),
           child: Stack(
             children: [
-              AnimatedPositioned(
+              PreservedTweenBuilder(
+                end: index.toDouble(),
                 duration: LiziMotion.enter,
-                curve: LiziMotion.settle,
-                left: slot * index + 3,
-                top: 3,
-                bottom: 3,
-                width: slot - 6,
+                curve: LiziMotion.springOut,
+                builder: (context, pos, child) {
+                  final left = (slot * pos + 3).clamp(1.0, w - slot + 5);
+                  return Positioned(
+                    left: left,
+                    top: 3,
+                    bottom: 3,
+                    width: slot - 6,
+                    child: child!,
+                  );
+                },
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(17),
+                    color: scheme.primary.withValues(alpha: dark ? 0.22 : 0.14),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: scheme.primary.withValues(
+                        alpha: dark ? 0.36 : 0.22,
+                      ),
+                      width: 0.8,
+                    ),
                   ),
                 ),
               ),
@@ -355,7 +518,9 @@ class _SegmentedChoice<T> extends StatelessWidget {
                                 fontWeight: e.key == value
                                     ? FontWeight.w700
                                     : FontWeight.w500,
-                                color: scheme.onSurface,
+                                color: e.key == value
+                                    ? scheme.primary
+                                    : scheme.onSurface,
                               ),
                               child: Text(
                                 e.value,
@@ -384,7 +549,6 @@ void showPaperToast(BuildContext context, String message) {
     host.show(message);
     return;
   }
-  // 测试/单页没有宿主时：Overlay 必须 Positioned.fill，否则会被当成小盒子挤到底。
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;
   late OverlayEntry entry;
@@ -435,7 +599,7 @@ class _PaperToastScope extends InheritedNotifier<PaperToastController> {
   });
 }
 
-/// 包在 [MaterialApp.builder] 里，把胶囊钉在状态栏下方。
+/// 包在 [MaterialApp.builder] 里，把奶白玻璃胶囊钉在状态栏下方。
 class PaperToastLayer extends StatefulWidget {
   const PaperToastLayer({super.key, required this.child});
 
@@ -511,8 +675,9 @@ class _PaperToastState extends State<_PaperToast>
       vsync: this,
       duration: LiziMotion.enter,
       reverseDuration: LiziMotion.exit,
+      animationBehavior: AnimationBehavior.preserve,
     )..forward();
-    _hold = Timer(const Duration(milliseconds: 1500), () async {
+    _hold = Timer(const Duration(milliseconds: 1600), () async {
       if (!mounted) return;
       await _ctrl.reverse();
       if (mounted) widget.onDone();
@@ -530,40 +695,68 @@ class _PaperToastState extends State<_PaperToast>
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final t = CurvedAnimation(parent: _ctrl, curve: LiziMotion.settle);
+    final scale = Tween<double>(begin: 0.92, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _ctrl,
+        curve: LiziMotion.springOut,
+        reverseCurve: Curves.easeInCubic,
+      ),
+    );
     return IgnorePointer(
-      child: SafeArea(
-        bottom: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          heightFactor: 1,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(48, 6, 48, 0),
-            child: FadeTransition(
-              opacity: t,
-              child: SlideTransition(
-                position: Tween<Offset>(
-                  begin: const Offset(0, -0.35),
-                  end: Offset.zero,
-                ).animate(t),
-                child: Material(
-                  color: scheme.inverseSurface,
-                  elevation: 0,
-                  borderRadius: BorderRadius.circular(20),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    child: Text(
-                      widget.message,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: scheme.onInverseSurface,
-                        fontSize: 12,
-                        height: 1.25,
-                        fontWeight: FontWeight.w500,
+      child: Material(
+        type: MaterialType.transparency,
+        child: SafeArea(
+          bottom: false,
+          child: Align(
+            alignment: Alignment.topCenter,
+            heightFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 10, 28, 0),
+              child: FadeTransition(
+                opacity: t,
+                child: SlideTransition(
+                  position: Tween<Offset>(
+                    begin: const Offset(0, -0.32),
+                    end: Offset.zero,
+                  ).animate(t),
+                  child: ScaleTransition(
+                    scale: scale,
+                    child: MilkGlassSurface(
+                      borderRadius: BorderRadius.circular(22),
+                      blurSigma: 18,
+                      opacity: 0.88,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: BoxDecoration(
+                              color: scheme.primary,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              widget.message,
+                              textAlign: TextAlign.center,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: scheme.onSurface,
+                                fontSize: 12.5,
+                                height: 1.25,
+                                fontWeight: FontWeight.w600,
+                                decoration: TextDecoration.none,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
