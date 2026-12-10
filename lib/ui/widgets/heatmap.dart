@@ -18,7 +18,8 @@ class PaletteScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(PaletteScope oldWidget) =>
-      oldWidget.palette.id != palette.id;
+      oldWidget.palette.id != palette.id ||
+      oldWidget.palette.seed != palette.seed;
 }
 
 /// GitHub 贡献图：近一年、列是周、可横滑、无滚动条。蛇只在可见周上走。
@@ -75,6 +76,7 @@ class _ClaimHeatmapState extends State<ClaimHeatmap>
     _tick = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 140),
+      animationBehavior: AnimationBehavior.preserve,
     )..addStatusListener((status) {
         if (status == AnimationStatus.completed && mounted) {
           setState(() {
@@ -194,20 +196,21 @@ class _ClaimHeatmapState extends State<ClaimHeatmap>
     return p.heat3;
   }
 
-  /// 当前视口里每个碰到的月份标一次：左缘那个月 + 之后每次换月。
-  /// 大约 20 列能看到 4～5 个月，和 GitHub 一屏一年不同，我们一屏只露出几个月。
+  /// 仅在完全可见的列上标注月份，杜绝左缘残字裁切与右缘 "12月" 截断。
   List<(int, String)> _monthMarks() {
     if (_weeks <= 0 || _cells.isEmpty) return const [];
-    final from = _visStart.clamp(0, _weeks - 1);
-    final to = _visEnd.clamp(from + 1, _weeks);
+    final firstFull = _scroll.hasClients
+        ? (_scroll.offset / _stride).ceil().clamp(0, _weeks - 1)
+        : _visStart.clamp(0, _weeks - 1);
+    final to = _visEnd.clamp(firstFull + 1, _weeks);
     final out = <(int, String)>[];
     int? lastMonth;
     int? lastYear;
-    for (var w = from; w < to; w++) {
+    for (var w = firstFull; w < to; w++) {
       final day = _weekFirstDay(w);
       if (day == null) continue;
       if (lastMonth == day.month && lastYear == day.year) continue;
-      if (out.isNotEmpty && w - out.last.$1 < 2) continue;
+      if (out.isNotEmpty && w - out.last.$1 < 3) continue;
       out.add((w, _months[day.month - 1]));
       lastMonth = day.month;
       lastYear = day.year;
@@ -231,7 +234,7 @@ class _ClaimHeatmapState extends State<ClaimHeatmap>
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final p = PaletteScope.of(context);
-    final reduce = MediaQuery.disableAnimationsOf(context);
+    final reduce = LiziMotion.reducedOf(context);
     final snake = <int, int>{};
     if (!reduce && _path.isNotEmpty) {
       for (var k = 0; k < math.min(_snakeLen, _path.length); k++) {
@@ -239,11 +242,11 @@ class _ClaimHeatmapState extends State<ClaimHeatmap>
       }
     }
     final weeks = _weeks < 1 ? 1 : _weeks;
-    final gridW = weeks * _stride - _gap;
+    final gridW = weeks * _stride - _gap + 18;
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -326,10 +329,14 @@ class _ClaimHeatmapState extends State<ClaimHeatmap>
                                 SizedBox(
                                   height: _monthH,
                                   child: Stack(
+                                    clipBehavior: Clip.none,
                                     children: [
                                       for (final mark in _monthMarks())
                                         Positioned(
-                                          left: mark.$1 * _stride,
+                                          left: math.min(
+                                            mark.$1 * _stride,
+                                            math.max(0.0, gridW - 26),
+                                          ),
                                           child: Text(
                                             mark.$2,
                                             style: text.labelSmall?.copyWith(
@@ -425,8 +432,8 @@ class _ClaimHeatmapState extends State<ClaimHeatmap>
         curve: LiziMotion.ease,
         decoration: BoxDecoration(
           color: fill,
-          borderRadius: BorderRadius.circular(2),
-          border: isToday ? Border.all(color: p.snake, width: 1) : null,
+          borderRadius: BorderRadius.circular(3),
+          border: isToday ? Border.all(color: p.snake, width: 1.1) : null,
         ),
       ),
     );

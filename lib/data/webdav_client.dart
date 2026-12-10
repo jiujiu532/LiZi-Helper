@@ -8,6 +8,11 @@ class WebDavClient {
   final HttpClient _http;
   static const fileName = 'lizi_store.json';
 
+  /// 释放底层 TLS 连接池与 Socket，避免页面销毁后泄漏原生句柄。
+  void close() {
+    _http.close(force: true);
+  }
+
   Uri fileUri(String endpoint) {
     var raw = endpoint.trim();
     if (raw.isEmpty) {

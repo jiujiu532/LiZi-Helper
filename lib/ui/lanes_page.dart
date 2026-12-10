@@ -1,14 +1,15 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/store.dart';
 import '../theme.dart';
+import 'widgets/confetti.dart';
 import 'widgets/lizi_motion.dart';
+import 'widgets/milk_glass.dart';
 import 'widgets/paper_chrome.dart';
 
-/// 设置 Nested：保险箱式转盘选并发路数。枢纽叫「线程」。
+/// 设置二级页：20 通道柱状电平仪 + 3 档场景预设（无冗余重复表格）。
 class LanesPage extends StatefulWidget {
   const LanesPage({
     super.key,
@@ -25,59 +26,416 @@ class _LanesPageState extends State<LanesPage> {
   Future<void> _set(int raw) async {
     final w = Store.clampLanes(raw);
     if (w == widget.store.claimLanes) return;
+    LiziHaptics.selection(context);
     await widget.store.setClaimLanes(w);
     if (mounted) setState(() {});
+  }
+
+  String _estimateText(int lanes, int accounts) {
+    if (accounts <= 0) return '每路独立完成 1 个账号的领奖冷却循环';
+    final waves = (accounts / lanes).ceil();
+    final mins = math.max(1, waves * 2);
+    return '当前 $accounts 个账号 · 约 $waves 批 · 预计 $mins 分钟扫完';
   }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final n = widget.store.claimLanes;
+    final accounts = widget.store.accounts.length;
+    final tierLabel = n <= 4
+        ? '静谧省电'
+        : (n <= 12 ? '均衡推荐' : '极速扫号');
+
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            LiziMasthead(
-              title: '线程',
-              code: 'THREADS / POOL',
-              onBack: () => Navigator.of(context).pop(),
-            ),
-            Expanded(
-              child: ListView(
-                primary: false,
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  4,
-                  16,
-                  LiziTheme.nestedClearance(context),
-                ),
-                children: [
-                  const PaperSection(
-                    code: 'LIMIT',
-                    title: '并发上限',
-                    subtitle:
-                        '每一路对应一个账号的完整领取循环。修改后对下一空位生效，不中断进行中的领取。',
+      body: ArchiveGridBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              LiziMasthead(
+                title: '线程',
+                code: 'THREADS / POOL',
+                onBack: () => Navigator.of(context).pop(),
+              ),
+              Expanded(
+                child: ScrollEdgeMist(
+                  bottomHeight: 24,
+                  child: ListView(
+                    primary: false,
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      4,
+                      16,
+                      LiziTheme.nestedClearance(context),
+                    ),
+                    children: [
+                      const PaperSection(
+                        code: '01 / CONCURRENCY',
+                        title: '并发泳道',
+                      ),
+                      ArchiveStagger(
+                        index: 0,
+                        child: LanesControl(
+                          value: n,
+                          tierLabel: tierLabel,
+                          hintText: _estimateText(n, accounts),
+                          onChanged: _set,
+                        ),
+                      ),
+                      const PaperSection(
+                        code: '02 / PRESETS',
+                        title: '场景档位',
+                      ),
+                      ArchiveStagger(
+                        index: 1,
+                        child: PaperGroupCard(
+                          dividerIndent: 58,
+                          children: [
+                            _ModePresetRow(
+                              icon: Icons.eco_outlined,
+                              title: '静谧省电',
+                              subtitle: '适合 1–5 个账号，低发热稳态运行',
+                              lanes: 2,
+                              selected: n <= 4,
+                              onTap: () => _set(2),
+                            ),
+                            _ModePresetRow(
+                              icon: Icons.balance_outlined,
+                              title: '均衡推荐',
+                              subtitle: '适合十几～几十个账号，兼顾速度与风控',
+                              lanes: 6,
+                              selected: n >= 5 && n <= 12,
+                              onTap: () => _set(6),
+                            ),
+                            _ModePresetRow(
+                              icon: Icons.bolt_rounded,
+                              title: '极速扫号',
+                              subtitle: '几十上百个账号全速并行，最短耗时完成',
+                              lanes: 20,
+                              selected: n >= 13,
+                              onTap: () => _set(20),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: Text(
+                          '调整后自动保存并对下一空位生效，不会中断进行中的领取。',
+                          style: TextStyle(
+                            fontSize: 12,
+                            height: 1.45,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Center(
-                    child: ThreadWheel(
-                      value: n,
-                      onChanged: _set,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 20 通道柱状并发仪表 + `- / 滑轨 / +` 精密控制器。
+class LanesControl extends StatelessWidget {
+  const LanesControl({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.tierLabel = '',
+    this.hintText = '',
+  });
+
+  final int value;
+  final ValueChanged<int> onChanged;
+  final String tierLabel;
+  final String hintText;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final clamped = Store.clampLanes(value);
+
+    return Semantics(
+      label: '并发线程',
+      value: '$clamped 线程',
+      increasedValue: '${(clamped + 1).clamp(1, Store.maxLanes)} 线程',
+      decreasedValue: '${(clamped - 1).clamp(1, Store.maxLanes)} 线程',
+      onIncrease: () => onChanged(clamped + 1),
+      onDecrease: () => onChanged(clamped - 1),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      SmoothCount(
+                        value: clamped,
+                        style: TextStyle(
+                          fontSize: 48,
+                          height: 1.0,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -1.6,
+                          color: scheme.onSurface,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '/ ${Store.maxLanes} 路',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurfaceVariant,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  if (tierLabel.isNotEmpty)
+                    PreservedSwitcher(
+                      duration: LiziMotion.enter,
+                      curve: LiziMotion.springOut,
+                      scale: true,
+                      slideBegin: const Offset(0, 0.12),
+                      child: Container(
+                        key: ValueKey(tierLabel),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.primary.withValues(alpha: 0.13),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          tierLabel,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: scheme.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              if (hintText.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  hintText,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              // 20 条动态并发柱状电平表（初次进场波浪升起，并支持直接点任意柱子丝滑跳转）
+              SizedBox(
+                height: 38,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 1; i <= Store.maxLanes; i++) ...[
+                      if (i > 1) const SizedBox(width: 4),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => onChanged(i),
+                          child: Builder(
+                            builder: (context) {
+                              final targetH = i <= clamped
+                                  ? 14.0 + (i / Store.maxLanes) * 24.0
+                                  : 9.0;
+                              return PreservedTweenBuilder(
+                                begin: LiziMotion.reducedOf(context)
+                                    ? targetH
+                                    : 6.0,
+                                end: targetH,
+                                duration: Duration(milliseconds: 340 + i * 16),
+                                curve: LiziMotion.springOut,
+                                builder: (context, h, _) {
+                                  return Container(
+                                    height: h.clamp(6.0, 38.0),
+                                    decoration: BoxDecoration(
+                                      color: i <= clamped
+                                          ? Color.lerp(
+                                              scheme.primary
+                                                  .withValues(alpha: 0.42),
+                                              scheme.primary,
+                                              i / Store.maxLanes,
+                                            )
+                                          : scheme.surfaceContainerHighest,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  _StepCircle(
+                    icon: Icons.remove_rounded,
+                    enabled: clamped > 1,
+                    onTap: () => onChanged(clamped - 1),
+                  ),
+                  Expanded(
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 4,
+                        activeTrackColor: scheme.primary,
+                        inactiveTrackColor: scheme.surfaceContainerHighest,
+                        thumbColor: scheme.primary,
+                        overlayColor: scheme.primary.withValues(alpha: 0.12),
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 9,
+                        ),
+                        tickMarkShape: SliderTickMarkShape.noTickMark,
+                      ),
+                      child: Slider(
+                        value: clamped.toDouble(),
+                        min: 1,
+                        max: Store.maxLanes.toDouble(),
+                        divisions: Store.maxLanes - 1,
+                        onChanged: (v) => onChanged(v.round()),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 22),
-                  Card(
-                    child: Column(
-                      children: [
-                        _SpecRow(label: '当前', value: '$n'),
-                        Divider(height: 1, color: scheme.outlineVariant),
-                        const _SpecRow(label: '上限', value: '20'),
-                      ],
+                  _StepCircle(
+                    icon: Icons.add_rounded,
+                    enabled: clamped < Store.maxLanes,
+                    onTap: () => onChanged(clamped + 1),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ModePresetRow extends StatelessWidget {
+  const _ModePresetRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.lanes,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final int lanes;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: LiziMotion.contact,
+        color: selected
+            ? scheme.primary.withValues(alpha: 0.06)
+            : Colors.transparent,
+        padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+        child: Row(
+          children: [
+            AnimatedContainer(
+              duration: LiziMotion.enter,
+              curve: LiziMotion.settle,
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: selected
+                    ? scheme.primary
+                    : scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '$lanes 路',
+                        style: TextStyle(
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
               ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              selected
+                  ? Icons.check_circle_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              size: 20,
+              color: selected
+                  ? scheme.primary
+                  : scheme.outlineVariant.withValues(alpha: 0.8),
             ),
           ],
         ),
@@ -86,472 +444,44 @@ class _LanesPageState extends State<LanesPage> {
   }
 }
 
-class _SpecRow extends StatelessWidget {
-  const _SpecRow({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 14),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 48,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13,
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurface,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 保险箱密码锁：外圈滚花，数字贴环转动，12 点固定开锁刻度。
-class ThreadWheel extends StatefulWidget {
-  const ThreadWheel({
-    super.key,
-    required this.value,
-    required this.onChanged,
+class _StepCircle extends StatelessWidget {
+  const _StepCircle({
+    required this.icon,
+    required this.enabled,
+    required this.onTap,
   });
 
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  static const int slices = Store.maxLanes;
-  static const double slice = math.pi * 2 / slices;
-
-  /// 画盘与手势共用的圆心，避免差几像素手感发飘。
-  static Offset centerOf(Size size) =>
-      Offset(size.width / 2, size.height / 2 + 6);
-
-  @override
-  State<ThreadWheel> createState() => _ThreadWheelState();
-}
-
-class _ThreadWheelState extends State<ThreadWheel>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _snap;
-  late Animation<double> _anim;
-  double _rotation = 0;
-  int _live = 1;
-  Offset? _lastLocal;
-  bool _dragging = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _live = Store.clampLanes(widget.value);
-    _rotation = _rotationFor(_live);
-    _snap = AnimationController(
-      vsync: this,
-      duration: LiziMotion.enter,
-    )..addListener(() {
-        setState(() => _rotation = _anim.value);
-      });
-  }
-
-  @override
-  void didUpdateWidget(ThreadWheel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final next = Store.clampLanes(widget.value);
-    if (!_dragging && !_snap.isAnimating && next != _live) {
-      _live = next;
-      _rotation = _nearestEquivalent(_rotation, _rotationFor(next));
-    }
-  }
-
-  @override
-  void dispose() {
-    _snap.dispose();
-    super.dispose();
-  }
-
-  double _rotationFor(int w) => -(Store.clampLanes(w) - 1) * ThreadWheel.slice;
-
-  int _valueFrom(double r) {
-    var i = (-r / ThreadWheel.slice).round() % ThreadWheel.slices;
-    if (i < 0) i += ThreadWheel.slices;
-    return i + 1;
-  }
-
-  double _nearestEquivalent(double from, double to) {
-    var snapped = to;
-    while (snapped - from > math.pi) {
-      snapped -= math.pi * 2;
-    }
-    while (from - snapped > math.pi) {
-      snapped += math.pi * 2;
-    }
-    return snapped;
-  }
-
-  void _emit(int w) {
-    if (w == _live) return;
-    _live = w;
-    HapticFeedback.selectionClick();
-    widget.onChanged(w);
-  }
-
-  void _onDragStart(Offset local) {
-    _snap.stop();
-    _dragging = true;
-    _lastLocal = local;
-  }
-
-  void _onDragUpdate(Offset local, Offset center) {
-    final prev = _lastLocal;
-    if (prev == null) {
-      _lastLocal = local;
-      return;
-    }
-    final a0 = math.atan2(prev.dy - center.dy, prev.dx - center.dx);
-    final a1 = math.atan2(local.dy - center.dy, local.dx - center.dx);
-    var delta = a1 - a0;
-    if (delta > math.pi) delta -= math.pi * 2;
-    if (delta < -math.pi) delta += math.pi * 2;
-    setState(() {
-      _rotation += delta;
-      _lastLocal = local;
-    });
-    _emit(_valueFrom(_rotation));
-  }
-
-  void _onDragEnd() {
-    _dragging = false;
-    _lastLocal = null;
-    final w = _valueFrom(_rotation);
-    _emit(w);
-    _animateTo(w);
-  }
-
-  void _step(int delta) {
-    if (_dragging) return;
-    final w = Store.clampLanes(_valueFrom(_rotation) + delta);
-    _emit(w);
-    _animateTo(w);
-  }
-
-  void _animateTo(int w) {
-    _snap.stop();
-    final target = _nearestEquivalent(_rotation, _rotationFor(w));
-    if (!mounted) return;
-    if (MediaQuery.disableAnimationsOf(context) ||
-        (target - _rotation).abs() < 0.001) {
-      setState(() => _rotation = target);
-      return;
-    }
-    _anim = Tween<double>(begin: _rotation, end: target).animate(
-      CurvedAnimation(parent: _snap, curve: LiziMotion.settle),
-    );
-    _snap
-      ..duration = LiziMotion.enter
-      ..forward(from: 0);
-  }
+  final IconData icon;
+  final bool enabled;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final w = _valueFrom(_rotation);
-    return LayoutBuilder(
-      builder: (context, box) {
-        final side = math.min(box.maxWidth, 300.0);
-        final size = Size(side, side + 18);
-        return Semantics(
-          label: '线程轮盘',
-          value: '$w 线程',
-          increasedValue: '${math.min(w + 1, Store.maxLanes)} 线程',
-          decreasedValue: '${math.max(w - 1, 1)} 线程',
-          onIncrease: () => _step(1),
-          onDecrease: () => _step(-1),
+    return PressScale(
+      enabled: enabled,
+      scaleTo: 0.9,
+      child: Material(
+        color: enabled
+            ? scheme.surfaceContainerHigh
+            : scheme.surfaceContainerHigh.withValues(alpha: 0.45),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: enabled ? onTap : null,
           child: SizedBox(
-            width: size.width,
-            height: size.height,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onPanStart: (d) => _onDragStart(d.localPosition),
-              onPanUpdate: (d) {
-                _onDragUpdate(d.localPosition, ThreadWheel.centerOf(size));
-              },
-              onPanEnd: (_) => _onDragEnd(),
-              onPanCancel: _onDragEnd,
-              child: CustomPaint(
-                size: Size(side, side + 18),
-                painter: _LockPainter(
-                  rotation: _rotation,
-                  selected: w,
-                  rim: scheme.surfaceContainerHighest,
-                  face: scheme.surfaceContainerLow,
-                  hub: scheme.surface,
-                  accent: scheme.primary,
-                  ink: scheme.onSurface,
-                  muted: scheme.onSurfaceVariant,
-                  hairline: scheme.outlineVariant,
-                ),
-              ),
+            width: 34,
+            height: 34,
+            child: Icon(
+              icon,
+              size: 18,
+              color: enabled
+                  ? scheme.onSurface
+                  : scheme.onSurfaceVariant.withValues(alpha: 0.35),
             ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _LockPainter extends CustomPainter {
-  const _LockPainter({
-    required this.rotation,
-    required this.selected,
-    required this.rim,
-    required this.face,
-    required this.hub,
-    required this.accent,
-    required this.ink,
-    required this.muted,
-    required this.hairline,
-  });
-
-  final double rotation;
-  final int selected;
-  final Color rim;
-  final Color face;
-  final Color hub;
-  final Color accent;
-  final Color ink;
-  final Color muted;
-  final Color hairline;
-
-  static const int knurls = 72;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = ThreadWheel.centerOf(size);
-    final outer = size.width / 2 - 14;
-    final knurlInner = outer - 9;
-    final faceR = knurlInner - 1.5;
-    final numberR = faceR * 0.78;
-    final hubR = faceR * 0.46;
-    const slice = ThreadWheel.slice;
-    const n = ThreadWheel.slices;
-
-    canvas.drawCircle(
-      center,
-      outer,
-      Paint()
-        ..color = rim
-        ..style = PaintingStyle.fill
-        ..isAntiAlias = true,
-    );
-
-    final knurlFill = Paint()
-      ..color = face
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-    for (var i = 0; i < knurls; i++) {
-      final a0 = rotation + i * math.pi * 2 / knurls;
-      final a1 = rotation + (i + 0.55) * math.pi * 2 / knurls;
-      final path = Path()
-        ..moveTo(
-          center.dx + knurlInner * math.cos(a0),
-          center.dy + knurlInner * math.sin(a0),
-        )
-        ..lineTo(
-          center.dx + outer * math.cos(a0),
-          center.dy + outer * math.sin(a0),
-        )
-        ..lineTo(
-          center.dx + outer * math.cos(a1),
-          center.dy + outer * math.sin(a1),
-        )
-        ..lineTo(
-          center.dx + knurlInner * math.cos(a1),
-          center.dy + knurlInner * math.sin(a1),
-        )
-        ..close();
-      canvas.drawPath(path, knurlFill);
-    }
-
-    canvas.drawCircle(
-      center,
-      outer,
-      Paint()
-        ..color = hairline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..isAntiAlias = true,
-    );
-    canvas.drawCircle(
-      center,
-      knurlInner,
-      Paint()
-        ..color = hairline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..isAntiAlias = true,
-    );
-
-    canvas.drawCircle(
-      center,
-      faceR,
-      Paint()
-        ..color = face
-        ..style = PaintingStyle.fill
-        ..isAntiAlias = true,
-    );
-    canvas.drawCircle(
-      center,
-      faceR,
-      Paint()
-        ..color = hairline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..isAntiAlias = true,
-    );
-
-    final tick = Paint()
-      ..strokeCap = StrokeCap.round
-      ..isAntiAlias = true;
-    for (var i = 0; i < n; i++) {
-      final a = -math.pi / 2 + rotation + i * slice;
-      final on = i == selected - 1;
-      final c = math.cos(a);
-      final s = math.sin(a);
-      tick
-        ..color = on ? ink : hairline
-        ..strokeWidth = on ? 1.8 : 1;
-      canvas.drawLine(
-        Offset(center.dx + (faceR - 3) * c, center.dy + (faceR - 3) * s),
-        Offset(
-          center.dx + (faceR - (on ? 14 : 8)) * c,
-          center.dy + (faceR - (on ? 14 : 8)) * s,
-        ),
-        tick,
-      );
-    }
-
-    for (var i = 0; i < n; i++) {
-      final a = -math.pi / 2 + rotation + i * slice;
-      final on = i == selected - 1;
-      final pos = Offset(
-        center.dx + numberR * math.cos(a),
-        center.dy + numberR * math.sin(a),
-      );
-      final tp = TextPainter(
-        text: TextSpan(
-          text: '${i + 1}',
-          style: TextStyle(
-            fontSize: on ? 13 : 11,
-            fontWeight: on ? FontWeight.w700 : FontWeight.w500,
-            color: on ? ink : muted,
-            height: 1,
           ),
         ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      canvas.save();
-      canvas.translate(pos.dx, pos.dy);
-      canvas.rotate(a + math.pi / 2);
-      tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
-      canvas.restore();
-    }
-
-    canvas.drawCircle(
-      center,
-      hubR,
-      Paint()
-        ..color = hub
-        ..style = PaintingStyle.fill
-        ..isAntiAlias = true,
-    );
-    canvas.drawCircle(
-      center,
-      hubR,
-      Paint()
-        ..color = hairline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..isAntiAlias = true,
-    );
-
-    final valueTp = TextPainter(
-      text: TextSpan(
-        children: [
-          TextSpan(
-            text: '$selected\n',
-            style: TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w800,
-              letterSpacing: selected >= 10 ? -1.6 : -0.6,
-              height: 1.02,
-              color: ink,
-            ),
-          ),
-          TextSpan(
-            text: '路',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              letterSpacing: 2.4,
-              color: muted,
-            ),
-          ),
-        ],
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.ltr,
-    )..layout(minWidth: hubR, maxWidth: hubR * 1.8);
-    valueTp.paint(
-      canvas,
-      Offset(
-        center.dx - valueTp.width / 2,
-        center.dy - valueTp.height / 2 + 4,
       ),
     );
-
-    // 12 点固定开锁刻度，不跟盘转。
-    final tipY = center.dy - outer - 1;
-    final index = Path()
-      ..moveTo(center.dx, tipY + 13)
-      ..lineTo(center.dx - 6, tipY)
-      ..lineTo(center.dx + 6, tipY)
-      ..close();
-    canvas.drawPath(
-      index,
-      Paint()
-        ..color = accent
-        ..style = PaintingStyle.fill
-        ..isAntiAlias = true,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _LockPainter old) {
-    return old.rotation != rotation ||
-        old.selected != selected ||
-        old.rim != rim ||
-        old.face != face ||
-        old.hub != hub ||
-        old.accent != accent ||
-        old.ink != ink ||
-        old.muted != muted ||
-        old.hairline != hairline;
   }
 }

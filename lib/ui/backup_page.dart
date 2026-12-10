@@ -8,10 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import '../data/store.dart';
 import '../data/webdav_client.dart';
 import '../theme.dart';
+import 'widgets/lizi_motion.dart';
+import 'widgets/milk_glass.dart';
 import 'widgets/paper_chrome.dart';
 import 'widgets/paper_icons.dart';
 
-/// 本地 JSON 导入导出 + WebDAV。文件不写入仓库。
+/// 本地 JSON 导入导出 + WebDAV 云端同步。文件不写入仓库。
 class BackupPage extends StatefulWidget {
   const BackupPage({super.key, this.store});
 
@@ -26,7 +28,6 @@ class _BackupPageState extends State<BackupPage> {
   bool _loading = true;
   bool _busy = false;
   String? _error;
-  bool _hideDavPass = true;
   final _urlCtrl = TextEditingController();
   final _userCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
@@ -34,6 +35,18 @@ class _BackupPageState extends State<BackupPage> {
 
   int get _accountCount => _store.accounts.length;
   int get _historyCount => _store.sessions.length;
+  bool get _hasWebDav => _urlCtrl.text.trim().isNotEmpty;
+
+  String get _shortWebDavHost {
+    final raw = _urlCtrl.text.trim();
+    if (raw.isEmpty) return '';
+    final uri = Uri.tryParse(raw);
+    if (uri != null && uri.host.isNotEmpty) {
+      final path = uri.path.isEmpty || uri.path == '/' ? '' : uri.path;
+      return '${uri.host}$path';
+    }
+    return raw.replaceFirst(RegExp(r'^https?://'), '');
+  }
 
   @override
   void initState() {
@@ -44,6 +57,7 @@ class _BackupPageState extends State<BackupPage> {
 
   @override
   void dispose() {
+    _dav.close();
     _urlCtrl.dispose();
     _userCtrl.dispose();
     _passCtrl.dispose();
@@ -205,16 +219,207 @@ class _BackupPageState extends State<BackupPage> {
     return File(path).readAsString(encoding: utf8);
   }
 
-  Future<void> _persistDav() async {
+  Future<void> _persistDav({bool? allowHttp}) async {
     await _store.setWebDav(
       url: _urlCtrl.text,
       user: _userCtrl.text,
       password: _passCtrl.text,
+      allowHttp: allowHttp,
     );
+  }
+
+  Future<void> _openWebDavConfigSheet() async {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final sheetBg =
+        dark ? scheme.surfaceContainerLow : scheme.surfaceContainerLowest;
+    var hidePass = true;
+    var allowHttp = _store.webdavAllowHttp;
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final bottom = MediaQuery.paddingOf(ctx).bottom;
+            final inset = MediaQuery.viewInsetsOf(ctx).bottom;
+            return Padding(
+              padding: EdgeInsets.only(bottom: inset),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: sheetBg,
+                  borderRadius:
+                      const BorderRadius.vertical(top: Radius.circular(24)),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.45),
+                    width: 0.7,
+                  ),
+                ),
+                padding: EdgeInsets.fromLTRB(20, 12, 20, bottom + 20),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 36,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 14),
+                          decoration: BoxDecoration(
+                            color: scheme.outlineVariant.withValues(alpha: 0.6),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Text(
+                            'WebDAV 服务器',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                            ),
+                          ),
+                          const Spacer(),
+                          if (_urlCtrl.text.trim().isNotEmpty ||
+                              _userCtrl.text.trim().isNotEmpty)
+                            TextButton(
+                              onPressed: () {
+                                _urlCtrl.clear();
+                                _userCtrl.clear();
+                                _passCtrl.clear();
+                                setSheetState(() => allowHttp = false);
+                              },
+                              style: TextButton.styleFrom(
+                                minimumSize: const Size(0, 32),
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                foregroundColor: scheme.error,
+                              ),
+                              child: const Text(
+                                '清空',
+                                style: TextStyle(fontSize: 13),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      _SheetField(
+                        label: '服务器地址',
+                        hint: 'https://nas.example/dav/',
+                        icon: Icons.link_rounded,
+                        controller: _urlCtrl,
+                        keyboardType: TextInputType.url,
+                      ),
+                      const SizedBox(height: 12),
+                      _SheetField(
+                        label: '用户名',
+                        hint: '选填或按服务端要求',
+                        icon: Icons.person_outline_rounded,
+                        controller: _userCtrl,
+                      ),
+                      const SizedBox(height: 12),
+                      _SheetField(
+                        label: '密码',
+                        hint: '应用专用密码或登录密码',
+                        icon: Icons.key_outlined,
+                        controller: _passCtrl,
+                        obscure: hidePass,
+                        trailing: PaperEyeButton(
+                          open: !hidePass,
+                          onPressed: () =>
+                              setSheetState(() => hidePass = !hidePass),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+                        decoration: BoxDecoration(
+                          color: scheme.surfaceContainerHigh,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '允许局域网 HTTP',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: scheme.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '仅给家庭 NAS 等内网地址使用',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            PaperSwitch(
+                              value: allowHttp,
+                              onChanged: (v) =>
+                                  setSheetState(() => allowHttp = v),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      PressScale(
+                        scaleTo: 0.98,
+                        child: SizedBox(
+                          height: 48,
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              shape: const StadiumBorder(),
+                            ),
+                            onPressed: () => Navigator.of(ctx).pop(true),
+                            child: const Text(
+                              '保存配置',
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    if (saved == true) {
+      await _persistDav(allowHttp: allowHttp);
+      if (mounted) setState(() {});
+      await _snack(_hasWebDav ? '已保存 WebDAV 配置' : '已清除 WebDAV 配置');
+    } else {
+      _syncDavFields();
+    }
   }
 
   Future<void> _uploadDav() async {
     if (_busy) return;
+    if (!_hasWebDav) {
+      await _snack('请先配置 WebDAV 服务器地址');
+      await _openWebDavConfigSheet();
+      return;
+    }
     final confirmed = await _confirmExport();
     if (!confirmed) {
       await _snack('已取消上传');
@@ -240,6 +445,11 @@ class _BackupPageState extends State<BackupPage> {
 
   Future<void> _downloadDav() async {
     if (_busy) return;
+    if (!_hasWebDav) {
+      await _snack('请先配置 WebDAV 服务器地址');
+      await _openWebDavConfigSheet();
+      return;
+    }
     setState(() => _busy = true);
     try {
       await _persistDav();
@@ -264,233 +474,567 @@ class _BackupPageState extends State<BackupPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final nested = Navigator.of(context).canPop();
+    final configured = _hasWebDav;
+
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
-                children: [
-                  LiziMasthead(
-                    title: '备份与恢复',
-                    code: 'BACKUP / DATA',
-                    onBack: nested ? () => Navigator.of(context).pop() : null,
-                  ),
-                  if (_busy) const LinearProgressIndicator(minHeight: 2),
-                  Expanded(
-                    child: ListView(
-                      key: const PageStorageKey('backup-scroll'),
-                      primary: false,
-                      padding: EdgeInsets.fromLTRB(
-                        16,
-                        8,
-                        16,
-                        nested
-                            ? LiziTheme.nestedClearance(context)
-                            : LiziTheme.dockClearance(context),
-                      ),
-                      children: [
-                        if (_error != null) ...[
-                          Card(
-                            color: scheme.errorContainer,
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                              child: Text(
-                                _error!,
-                                style: Theme.of(context).textTheme.bodyMedium
-                                    ?.copyWith(color: scheme.onErrorContainer),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        PaperSection(
-                          title: '带走你的领取记录',
-                          subtitle: _store.preview
-                              ? '当前是预览数据 · 账号 $_accountCount · 历史 $_historyCount。导出含明文密码和令牌，只放本机，不要提交 git。'
-                              : '账号 $_accountCount · 历史 $_historyCount。导出含明文密码和令牌，只放本机，不要提交 git。',
-                        ),
-                        PaperMenuTile(
-                          title: '导出备份文件',
-                          subtitle: '保存 lizi_store.json 到本机',
-                          onTap: _busy ? null : _export,
-                          trailing: Icon(
-                            Icons.file_upload_outlined,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        PaperMenuTile(
-                          title: '导入备份文件',
-                          subtitle: '选择 JSON，与现有账号合并',
-                          onTap: _busy ? null : _import,
-                          trailing: Icon(
-                            Icons.file_download_outlined,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const PaperSection(
-                          title: 'WebDAV',
-                          subtitle: '只传 lizi_store.json。默认 HTTPS。',
-                        ),
-                        Card(
-                          child: Column(
-                            children: [
-                              _DavLine(
-                                label: '地址',
-                                controller: _urlCtrl,
-                                enabled: !_busy,
-                                keyboardType: TextInputType.url,
-                                hint: 'https://nas.example/dav/',
-                              ),
-                              Divider(height: 1, color: scheme.outlineVariant),
-                              _DavLine(
-                                label: '用户名',
-                                controller: _userCtrl,
-                                enabled: !_busy,
-                              ),
-                              Divider(height: 1, color: scheme.outlineVariant),
-                              _DavLine(
-                                label: '密码',
-                                controller: _passCtrl,
-                                enabled: !_busy,
-                                obscure: _hideDavPass,
-                                trailing: PaperEyeButton(
-                                  open: !_hideDavPass,
-                                  onPressed: () => setState(
-                                    () => _hideDavPass = !_hideDavPass,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Card(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 10, 10, 10),
-                            child: Row(
-                              children: [
-                                const Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        '允许局域网 HTTP',
-                                        style: TextStyle(fontWeight: FontWeight.w600),
-                                      ),
-                                      SizedBox(height: 2),
-                                      Text(
-                                        '仅给 NAS 等内网地址用',
-                                        style: TextStyle(fontSize: 12),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                PaperSwitch(
-                                  value: _store.webdavAllowHttp,
-                                  onChanged: _busy
-                                      ? null
-                                      : (v) async {
-                                          await _store.setWebDav(
-                                            allowHttp: v,
-                                          );
-                                          if (mounted) setState(() {});
-                                        },
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        PaperMenuTile(
-                          title: '上传到 WebDAV',
-                          subtitle: '覆盖远端的 lizi_store.json',
-                          onTap: _busy ? null : _uploadDav,
-                          trailing: Icon(
-                            Icons.cloud_upload_outlined,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        PaperMenuTile(
-                          title: '从 WebDAV 下载并合并',
-                          subtitle: '拉回后与本机账号合并',
-                          onTap: _busy ? null : _downloadDav,
-                          trailing: Icon(
-                            Icons.cloud_download_outlined,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
+      body: ArchiveGridBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : Column(
+                  children: [
+                    LiziMasthead(
+                      title: '备份与恢复',
+                      code: 'BACKUP / DATA',
+                      onBack: nested ? () => Navigator.of(context).pop() : null,
                     ),
-                  ),
-                ],
-              ),
+                    if (_busy) const LinearProgressIndicator(minHeight: 2),
+                    Expanded(
+                      child: ScrollEdgeMist(
+                        bottomHeight: nested ? 24 : 36,
+                        child: ListView(
+                          key: const PageStorageKey('backup-scroll'),
+                          primary: false,
+                          padding: EdgeInsets.fromLTRB(
+                            16,
+                            6,
+                            16,
+                            nested
+                                ? LiziTheme.nestedClearance(context)
+                                : LiziTheme.dockClearance(context),
+                          ),
+                          children: [
+                            if (_error != null) ...[
+                              Card(
+                                color: scheme.errorContainer,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                                  child: Text(
+                                    _error!,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: scheme.onErrorContainer,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
+
+                            // 01 / 本地快照：紧凑存档总览 + 双列 Bento 导出/导入
+                            const PaperSection(
+                              code: '01 / LOCAL SNAPSHOT',
+                              title: '本地档案',
+                            ),
+                            ArchiveStagger(
+                              index: 0,
+                              child: PaperGroupCard(
+                                dividerIndent: 16,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      16,
+                                      14,
+                                      16,
+                                      14,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Container(
+                                          width: 36,
+                                          height: 36,
+                                          decoration: BoxDecoration(
+                                            color: scheme.primary
+                                                .withValues(alpha: 0.12),
+                                            borderRadius:
+                                                BorderRadius.circular(10),
+                                          ),
+                                          child: Icon(
+                                            Icons.inventory_2_outlined,
+                                            size: 18,
+                                            color: scheme.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Text(
+                                                    '当前本机存档',
+                                                    style: TextStyle(
+                                                      fontSize: 14.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: scheme.onSurface,
+                                                    ),
+                                                  ),
+                                                  if (_store.preview) ...[
+                                                    const SizedBox(width: 6),
+                                                    _StatusPill(
+                                                      label: '预览',
+                                                      active: false,
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                '文件名 ${Store.fileName}',
+                                                style: TextStyle(
+                                                  fontFamily: 'monospace',
+                                                  fontSize: 11,
+                                                  color:
+                                                      scheme.onSurfaceVariant,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: scheme.surfaceContainerHigh,
+                                            borderRadius:
+                                                BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            '$_accountCount 账号 · $_historyCount 记录',
+                                            style: TextStyle(
+                                              fontSize: 11.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: scheme.onSurface,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      14,
+                                      14,
+                                      14,
+                                      14,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: _VaultActionTile(
+                                            icon: Icons.file_upload_outlined,
+                                            title: '导出备份',
+                                            caption: '保存 JSON 到本机',
+                                            accent: true,
+                                            onTap: _busy ? null : _export,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: _VaultActionTile(
+                                            icon: Icons.file_download_outlined,
+                                            title: '导入合并',
+                                            caption: '读取文件并合入',
+                                            accent: false,
+                                            onTap: _busy ? null : _import,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 9, 6, 4),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.lock_outline_rounded,
+                                    size: 13,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      '导出文件包含明文密码与令牌，请妥善保存在私有位置。',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            // 02 / WebDAV 云端同步：收口配置至独立底板 + 一体化双胶囊操作栏
+                            const PaperSection(
+                              code: '02 / WEBDAV CLOUD',
+                              title: 'WebDAV 同步',
+                            ),
+                            ArchiveStagger(
+                              index: 1,
+                              child: PaperGroupCard(
+                                dividerIndent: 16,
+                                children: [
+                                  PaperGroupRow(
+                                    leading: Container(
+                                      width: 36,
+                                      height: 36,
+                                      decoration: BoxDecoration(
+                                        color: configured
+                                            ? scheme.primary
+                                                .withValues(alpha: 0.14)
+                                            : scheme.surfaceContainerHigh,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(
+                                        configured
+                                            ? Icons.cloud_done_outlined
+                                            : Icons.cloud_outlined,
+                                        size: 18,
+                                        color: configured
+                                            ? scheme.primary
+                                            : scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    title: '服务器配置',
+                                    subtitle: configured
+                                        ? _shortWebDavHost
+                                        : '填写 WebDAV 地址与访问凭据',
+                                    trailing: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        _StatusPill(
+                                          label: configured
+                                              ? (_store.webdavAllowHttp
+                                                  ? 'HTTP'
+                                                  : 'HTTPS')
+                                              : '未配置',
+                                          active: configured,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Icon(
+                                          Icons.chevron_right_rounded,
+                                          size: 19,
+                                          color: scheme.onSurfaceVariant,
+                                        ),
+                                      ],
+                                    ),
+                                    onTap: _busy ? null : _openWebDavConfigSheet,
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      14,
+                                      14,
+                                      14,
+                                      14,
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          child: PressScale(
+                                            scaleTo: 0.97,
+                                            enabled: !_busy,
+                                            child: SizedBox(
+                                              height: 44,
+                                              child: configured
+                                                  ? FilledButton.icon(
+                                                      style: FilledButton
+                                                          .styleFrom(
+                                                        shape:
+                                                            const StadiumBorder(),
+                                                        elevation: 0,
+                                                      ),
+                                                      onPressed: _busy
+                                                          ? null
+                                                          : _uploadDav,
+                                                      icon: const Icon(
+                                                        Icons
+                                                            .cloud_upload_outlined,
+                                                        size: 17,
+                                                      ),
+                                                      label: const Text(
+                                                        '上传云端',
+                                                        style: TextStyle(
+                                                          fontSize: 13.5,
+                                                          fontWeight:
+                                                              FontWeight.w700,
+                                                        ),
+                                                      ),
+                                                    )
+                                                  : FilledButton.tonalIcon(
+                                                      style: FilledButton
+                                                          .styleFrom(
+                                                        shape:
+                                                            const StadiumBorder(),
+                                                        elevation: 0,
+                                                      ),
+                                                      onPressed: _busy
+                                                          ? null
+                                                          : _uploadDav,
+                                                      icon: const Icon(
+                                                        Icons
+                                                            .cloud_upload_outlined,
+                                                        size: 17,
+                                                      ),
+                                                      label: const Text(
+                                                        '上传云端',
+                                                        style: TextStyle(
+                                                          fontSize: 13.5,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ),
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: PressScale(
+                                            scaleTo: 0.97,
+                                            enabled: !_busy,
+                                            child: SizedBox(
+                                              height: 44,
+                                              child: OutlinedButton.icon(
+                                                style: OutlinedButton.styleFrom(
+                                                  shape: const StadiumBorder(),
+                                                  side: BorderSide(
+                                                    color: scheme.outlineVariant
+                                                        .withValues(
+                                                      alpha: 0.7,
+                                                    ),
+                                                  ),
+                                                ),
+                                                onPressed:
+                                                    _busy ? null : _downloadDav,
+                                                icon: const Icon(
+                                                  Icons.cloud_download_outlined,
+                                                  size: 17,
+                                                ),
+                                                label: const Text(
+                                                  '下载合并',
+                                                  style: TextStyle(
+                                                    fontSize: 13.5,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 9, 6, 4),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.shield_outlined,
+                                    size: 13,
+                                    color: scheme.onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(
+                                      '仅同步 ${Store.fileName}，默认要求 HTTPS 加密连接。',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+        ),
       ),
     );
   }
 }
 
-class _DavLine extends StatelessWidget {
-  const _DavLine({
+class _VaultActionTile extends StatelessWidget {
+  const _VaultActionTile({
+    required this.icon,
+    required this.title,
+    required this.caption,
+    required this.accent,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String caption;
+  final bool accent;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = accent
+        ? scheme.primary.withValues(alpha: 0.10)
+        : scheme.surfaceContainerHigh;
+    final iconColor = accent ? scheme.primary : scheme.onSurface;
+    return PressScale(
+      scaleTo: 0.96,
+      enabled: onTap != null,
+      child: Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 14, 14, 13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 20, color: iconColor),
+                const SizedBox(height: 10),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  caption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({required this.label, required this.active});
+
+  final String label;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: active
+            ? scheme.primary.withValues(alpha: 0.14)
+            : scheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: active ? scheme.primary : scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetField extends StatelessWidget {
+  const _SheetField({
     required this.label,
+    required this.hint,
+    required this.icon,
     required this.controller,
-    required this.enabled,
     this.keyboardType,
-    this.hint,
     this.obscure = false,
     this.trailing,
   });
 
   final String label;
+  final String hint;
+  final IconData icon;
   final TextEditingController controller;
-  final bool enabled;
   final TextInputType? keyboardType;
-  final String? hint;
   final bool obscure;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 8, 2),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 56,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: scheme.onSurface,
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 6),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: scheme.onSurfaceVariant,
             ),
           ),
-          Expanded(
-            child: TextField(
-              controller: controller,
-              enabled: enabled,
-              obscureText: obscure,
-              keyboardType: keyboardType,
-              style: const TextStyle(fontSize: 14, height: 1.3),
-              decoration: InputDecoration(
-                hintText: hint,
-                isDense: true,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                disabledBorder: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 14),
-              ),
+        ),
+        TextField(
+          controller: controller,
+          obscureText: obscure,
+          keyboardType: keyboardType,
+          style: const TextStyle(fontSize: 14),
+          decoration: InputDecoration(
+            hintText: hint,
+            prefixIcon: Icon(icon, size: 18, color: scheme.onSurfaceVariant),
+            suffixIcon: trailing,
+            filled: true,
+            fillColor: scheme.surfaceContainerHigh,
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide.none,
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: scheme.primary, width: 1.3),
             ),
           ),
-          ?trailing,
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
