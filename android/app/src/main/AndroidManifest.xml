@@ -1,10 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 领奖 HTTP、开机恢复、前台服务 -->
+    <!-- 领奖 HTTP、开机恢复、前台服务、休眠期唤醒锁 -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- 方案 B 每日钟点：精确闹钟（不用 USE_EXACT_ALARM） -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
 
@@ -40,13 +41,17 @@
             android:name=".RewardService"
             android:exported="false"
             android:foregroundServiceType="dataSync"/>
-        <!-- 开机只重注册闹钟；方案 B 到点走 com.lizi.helper.SCHEDULE -->
+        <!-- 开机/更新/校时/权限变更只重注册闹钟；方案 B 到点走 com.lizi.helper.SCHEDULE -->
         <receiver
             android:name=".BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.QUICKBOOT_POWERON"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.TIME_SET"/>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED"/>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="com.lizi.helper.SCHEDULE"/>

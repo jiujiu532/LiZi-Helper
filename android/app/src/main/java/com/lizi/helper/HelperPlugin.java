@@ -15,6 +15,9 @@ import android.util.Log;
 import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.EventChannel;
@@ -22,14 +25,11 @@ import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
 
 /**
- * Dart ↔ Java 桥。协议全部留在 LoginClient / RewardService（协议冻结），本类只做转发：
+ * Dart ↔ Java 桥。协议全部留在 LoginClient / RewardService（协议冻结），本类只做转发与线程/闹钟编排：
  * - MethodChannel "lizi/helper"：loginAndClaim / queryProgress / readLegacyCfg /
  *   cancelLegacyAlarm / scheduleDaily / scheduleInterval / cancelSchedule /
- *   canScheduleExact / openExactAlarmSettings
+ *   canScheduleExact / openExactAlarmSettings / ensureScheduleSynced / getScheduleStatus
  * - EventChannel "lizi/claimEvents"：RewardService 状态行（主线程回 Dart）
- *
- * SharedPreferences "cfg" 键名与旧版一致（account/password/jwt/last_date），
- * 仅「当前账号」与闹钟 FGS 写入。并发领取传 bindCfg=false，401 用本次 email/pwd。
  */
 public class HelperPlugin {
 
@@ -57,12 +57,29 @@ public class HelperPlugin {
     static final String SCHED_HOUR = "hour";
     static final String SCHED_MINUTE = "minute";
     static final String SCHED_INTERVAL = "intervalMinutes";
+    static final String SCHED_NEXT_MS = "nextTriggerMs";
     static final String MODE_DAILY = "daily";
     static final String MODE_INTERVAL = "interval";
     static final int MIN_INTERVAL_MINUTES = 30;
     static final String TAG = "LiziHelper";
 
     static final Handler MAIN = new Handler(Looper.getMainLooper());
+
+    /** 闲时 30 秒自动回收全部线程，零常驻线程栈开销，峰值支撑 20 路并发 + 查询/闹钟。 */
+    private static final ThreadPoolExecutor WORKER_POOL = createPool();
+
+    private static ThreadPoolExecutor createPool() {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(
+                24, 24, 30L, TimeUnit.SECONDS,
+                new LinkedBlockingQueue<>(),
+                r -> {
+                    Thread t = new Thread(r, "lizi-worker");
+                    t.setDaemon(true);
+                    return t;
+                });
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
 
     static volatile EventChannel.EventSink sink;
 
@@ -117,11 +134,10 @@ public class HelperPlugin {
                         result.error("INVALID_ARGS", "请填写账号和密码", null);
                         return;
                     }
-                    // 登录+领奖全程约 2 分钟（服务端冷却），不能占平台线程：自己开线程，回调切主线程
-                    new Thread(new LoginAndClaimTask(ctx, email.trim(), pwd,
+                    runOffMain(new LoginAndClaimTask(ctx, email.trim(), pwd,
                             jwt == null ? "" : jwt,
                             accountId == null ? "" : accountId,
-                            bindCfg, result)).start();
+                            bindCfg, result));
                 } else if ("queryProgress".equals(call.method)) {
                     final String jwt = call.argument("jwt");
                     if (jwt == null || !jwt.startsWith("eyJ")) {
@@ -133,12 +149,12 @@ public class HelperPlugin {
                     final String accountId = call.argument("accountId");
                     Boolean bindArg = call.argument("bindCfg");
                     final boolean bindCfg = bindArg == null || bindArg.booleanValue();
-                    new Thread(new QueryProgressTask(
+                    runOffMain(new QueryProgressTask(
                             ctx, jwt,
                             email == null ? "" : email,
                             pwd == null ? "" : pwd,
                             accountId == null ? "" : accountId,
-                            bindCfg, result)).start();
+                            bindCfg, result));
                 } else if ("readLegacyCfg".equals(call.method)) {
                     result.success(readCfg(ctx));
                 } else if ("cancelLegacyAlarm".equals(call.method)) {
@@ -193,6 +209,49 @@ public class HelperPlugin {
                 } else if ("openExactAlarmSettings".equals(call.method)) {
                     openExactAlarmSettings(ctx);
                     result.success(null);
+                } else if ("ensureScheduleSynced".equals(call.method)) {
+                    final boolean enabled = Boolean.TRUE.equals(call.argument("enabled"));
+                    final String mode = call.argument("mode") instanceof String
+                            ? (String) call.argument("mode") : MODE_DAILY;
+                    final int hour = intArg(call, "hour", 9);
+                    final int minute = intArg(call, "minute", 5);
+                    final int intervalMinutes = intArg(call, "intervalMinutes", MIN_INTERVAL_MINUTES);
+                    runOffMain(() -> {
+                        try {
+                            replyMain(result, ensureScheduleSynced(
+                                    ctx, enabled, mode, hour, minute, intervalMinutes));
+                        } catch (Exception e) {
+                            replyMainError(result, "HELPER_ERROR", String.valueOf(e.getMessage()));
+                        }
+                    });
+                } else if ("getScheduleStatus".equals(call.method)) {
+                    runOffMain(() -> {
+                        try {
+                            replyMain(result, getScheduleStatus(ctx));
+                        } catch (Exception e) {
+                            replyMainError(result, "HELPER_ERROR", String.valueOf(e.getMessage()));
+                        }
+                    });
+                } else if ("getDisplayRate".equals(call.method)) {
+                    HighRefreshRateController ctrl = HighRefreshRateController.getActive();
+                    if (ctrl != null) {
+                        result.success(ctrl.statusMap());
+                    } else {
+                        Map<String, Object> fallback = new HashMap<>();
+                        fallback.put("current", 60.0);
+                        fallback.put("maximum", 60.0);
+                        fallback.put("requested", 0.0);
+                        fallback.put("surfaceSubmitted", false);
+                        fallback.put("highRefreshEnabled", HighRefreshRateController.isHighRefreshEnabled(ctx));
+                        HighRefreshRateController.putAnimationScales(ctx, fallback);
+                        result.success(fallback);
+                    }
+                } else if ("setHighRefreshRate".equals(call.method)) {
+                    Boolean enabledArg = call.argument("enabled");
+                    boolean enabled = enabledArg == null || enabledArg.booleanValue();
+                    HighRefreshRateController.setHighRefreshEnabled(ctx, enabled);
+                    HighRefreshRateController ctrl = HighRefreshRateController.getActive();
+                    result.success(ctrl != null ? ctrl.statusMap() : null);
                 } else {
                     result.notImplemented();
                 }
@@ -203,13 +262,13 @@ public class HelperPlugin {
     }
 
     static void runOffMain(final Runnable work) {
-        new Thread(() -> {
+        WORKER_POOL.execute(() -> {
             try {
                 work.run();
             } catch (Exception e) {
-                Log.e(TAG, "off-main", e);
+                Log.e(TAG, "worker", e);
             }
-        }, "lizi-helper-sched").start();
+        });
     }
 
     /** 读旧版 cfg（不含完整 JWT 以外的敏感字段不出 App；JWT 原样交给 Dart 侧内存使用） */
@@ -260,48 +319,122 @@ public class HelperPlugin {
         return schedPref(ctx).getBoolean(SCHED_ENABLED, false);
     }
 
+    static boolean hasPendingSchedulePi(Context ctx) {
+        try {
+            Intent i = new Intent(ctx, BootReceiver.class).setAction(SCHEDULE_ACTION);
+            PendingIntent pi = PendingIntent.getBroadcast(ctx, SCHEDULE_REQUEST_CODE, i,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            return pi != null;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     /**
      * 每天 HH:MM 一次性 RTC_WAKEUP。写 sched 并注册闹钟，立刻不领奖。
-     * 无精确权限时降级 inexact，返回 {ok:true, exact:false}。
+     * 无精确权限时降级 inexact，返回 {ok:true, exact:false, nextTriggerMs:...}。
      */
     static Map<String, Object> scheduleDaily(Context ctx, int hour, int minute) {
+        long when = nextDailyMillis(hour, minute, false);
         schedPref(ctx).edit()
                 .putBoolean(SCHED_ENABLED, true)
                 .putString(SCHED_MODE, MODE_DAILY)
                 .putInt(SCHED_HOUR, hour)
                 .putInt(SCHED_MINUTE, minute)
+                .putLong(SCHED_NEXT_MS, when)
                 .commit();
-        long when = nextDailyMillis(hour, minute, false);
         boolean exact = setWakeupAlarm(ctx, when);
         Log.i(TAG, "scheduleDaily " + hour + ":" + minute + " when=" + when + " exact=" + exact);
-        return scheduleResult(exact);
+        return scheduleResult(exact, when);
     }
 
     /**
      * 每隔 N 分钟（N≥30）一次性闹钟，响后由 BootReceiver 再排。立刻不领奖。
      */
     static Map<String, Object> scheduleInterval(Context ctx, int minutes) {
+        long when = nextIntervalMillis(minutes);
         schedPref(ctx).edit()
                 .putBoolean(SCHED_ENABLED, true)
                 .putString(SCHED_MODE, MODE_INTERVAL)
                 .putInt(SCHED_INTERVAL, minutes)
+                .putLong(SCHED_NEXT_MS, when)
                 .commit();
-        long when = nextIntervalMillis(minutes);
         boolean exact = setWakeupAlarm(ctx, when);
         Log.i(TAG, "scheduleInterval every " + minutes + "m when=" + when + " exact=" + exact);
-        return scheduleResult(exact);
+        return scheduleResult(exact, when);
     }
 
-    static Map<String, Object> scheduleResult(boolean exact) {
+    /**
+     * App 启动对账：若本地配置已开启定时，但覆盖安装/系统清理导致 PendingIntent 丢失或过期，
+     * 则自动补注册系统闹钟（不立刻领奖）。
+     */
+    static Map<String, Object> ensureScheduleSynced(
+            Context ctx, boolean enabled, String mode, int hour, int minute, int intervalMinutes) {
+        if (!enabled) {
+            if (isScheduleEnabled(ctx) || hasPendingSchedulePi(ctx)) {
+                cancelSchedule(ctx);
+            }
+            Map<String, Object> out = new HashMap<>();
+            out.put("ok", Boolean.TRUE);
+            out.put("enabled", Boolean.FALSE);
+            out.put("reregistered", Boolean.FALSE);
+            return out;
+        }
+        String normMode = MODE_INTERVAL.equals(mode) ? MODE_INTERVAL : MODE_DAILY;
+        int clampedHour = Math.max(0, Math.min(23, hour));
+        int clampedMin = Math.max(0, Math.min(59, minute));
+        int clampedInterval = Math.max(MIN_INTERVAL_MINUTES, intervalMinutes);
+
+        SharedPreferences sp = schedPref(ctx);
+        boolean samePrefs = sp.getBoolean(SCHED_ENABLED, false)
+                && normMode.equals(sp.getString(SCHED_MODE, MODE_DAILY))
+                && (MODE_INTERVAL.equals(normMode)
+                    ? sp.getInt(SCHED_INTERVAL, MIN_INTERVAL_MINUTES) == clampedInterval
+                    : (sp.getInt(SCHED_HOUR, -1) == clampedHour
+                        && sp.getInt(SCHED_MINUTE, -1) == clampedMin));
+        long storedNext = sp.getLong(SCHED_NEXT_MS, 0L);
+        boolean alarmAlive = hasPendingSchedulePi(ctx) && storedNext > System.currentTimeMillis();
+
+        if (samePrefs && alarmAlive) {
+            Map<String, Object> out = scheduleResult(canScheduleExact(ctx), storedNext);
+            out.put("reregistered", Boolean.FALSE);
+            return out;
+        }
+
+        Map<String, Object> res = MODE_INTERVAL.equals(normMode)
+                ? scheduleInterval(ctx, clampedInterval)
+                : scheduleDaily(ctx, clampedHour, clampedMin);
+        res.put("reregistered", Boolean.TRUE);
+        Log.i(TAG, "ensureScheduleSynced restored alarm mode=" + normMode);
+        return res;
+    }
+
+    static Map<String, Object> getScheduleStatus(Context ctx) {
+        SharedPreferences sp = schedPref(ctx);
+        Map<String, Object> m = new HashMap<>();
+        m.put("enabled", Boolean.valueOf(sp.getBoolean(SCHED_ENABLED, false)));
+        m.put("hasAlarm", Boolean.valueOf(hasPendingSchedulePi(ctx)));
+        m.put("exact", Boolean.valueOf(canScheduleExact(ctx)));
+        m.put("mode", sp.getString(SCHED_MODE, MODE_DAILY));
+        m.put("hour", Integer.valueOf(sp.getInt(SCHED_HOUR, 9)));
+        m.put("minute", Integer.valueOf(sp.getInt(SCHED_MINUTE, 5)));
+        m.put("intervalMinutes", Integer.valueOf(sp.getInt(SCHED_INTERVAL, MIN_INTERVAL_MINUTES)));
+        m.put("nextTriggerMs", Long.valueOf(sp.getLong(SCHED_NEXT_MS, 0L)));
+        return m;
+    }
+
+    static Map<String, Object> scheduleResult(boolean exact, long nextTriggerMs) {
         Map<String, Object> m = new HashMap<>();
         m.put("ok", Boolean.TRUE);
         m.put("exact", Boolean.valueOf(exact));
+        m.put("nextTriggerMs", Long.valueOf(nextTriggerMs));
         return m;
     }
 
     static boolean cancelSchedule(Context ctx) {
         schedPref(ctx).edit()
                 .putBoolean(SCHED_ENABLED, false)
+                .putLong(SCHED_NEXT_MS, 0L)
                 .commit();
         cancelSchedulePi(ctx);
         Log.i(TAG, "cancelSchedule");
@@ -323,21 +456,21 @@ public class HelperPlugin {
         ctx.startActivity(i);
     }
 
-    /** 开机：仅当用户已开启定时时重注册，不开机领奖。 */
+    /** 开机/更新/校时：仅当用户已开启定时时重注册，不立刻领奖。 */
     static void onBoot(Context ctx) {
         if (!isScheduleEnabled(ctx)) {
-            Log.i(TAG, "boot: schedule off, skip");
+            Log.i(TAG, "boot/sync: schedule off, skip");
             return;
         }
         reregisterFromPrefs(ctx, false);
     }
 
-    /** 闹钟响：起 FGS 领当前 cfg 账号，再排下一次。 */
+    /** 闹钟响：先排下一次闹钟（防丢失），再起 FGS 领取全部账号。 */
     static void onScheduleAlarm(Context ctx) {
-        startRewardService(ctx);
         if (isScheduleEnabled(ctx)) {
             reregisterFromPrefs(ctx, true);
         }
+        startRewardService(ctx);
     }
 
     static void startRewardService(Context ctx) {
@@ -354,7 +487,7 @@ public class HelperPlugin {
                 ctx.startService(s);
             }
         } catch (Exception e) {
-            Log.e(TAG, "start RewardService failed: " + e.getMessage());
+            Log.e(TAG, "start RewardService failed: " + e.getClass().getSimpleName() + " " + e.getMessage());
         }
     }
 
@@ -375,6 +508,7 @@ public class HelperPlugin {
             int minute = sp.getInt(SCHED_MINUTE, 5);
             when = nextDailyMillis(hour, minute, afterFire);
         }
+        sp.edit().putLong(SCHED_NEXT_MS, when).commit();
         boolean exact = setWakeupAlarm(ctx, when);
         Log.i(TAG, "reregister mode=" + mode + " when=" + when
                 + " afterFire=" + afterFire + " exact=" + exact);

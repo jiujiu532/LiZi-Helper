@@ -149,6 +149,66 @@ class HelperChannel {
     }
   }
 
+  /// App 启动时与系统 AlarmManager 对账：若本地配置已开启但覆盖安装后系统闹钟丢失，则自动补注册。
+  Future<Map<String, Object?>> ensureScheduleSynced({
+    required bool enabled,
+    required String mode,
+    required int hour,
+    required int minute,
+    required int intervalMinutes,
+  }) async {
+    try {
+      final r = await _method.invokeMethod<Map<Object?, Object?>>(
+        'ensureScheduleSynced',
+        {
+          'enabled': enabled,
+          'mode': mode,
+          'hour': hour,
+          'minute': minute,
+          'intervalMinutes': intervalMinutes,
+        },
+      );
+      return _stringKeyMap(r);
+    } on PlatformException catch (e) {
+      throw HelperException(e.code, e.message ?? '同步系统闹钟失败');
+    }
+  }
+
+  /// 查询当前系统闹钟状态（hasAlarm / exact / nextTriggerMs）。
+  Future<Map<String, Object?>> getScheduleStatus() async {
+    try {
+      final r = await _method
+          .invokeMethod<Map<Object?, Object?>>('getScheduleStatus');
+      return _stringKeyMap(r);
+    } on PlatformException catch (e) {
+      throw HelperException(e.code, e.message ?? '查询定时状态失败');
+    }
+  }
+
+  /// 查询本机屏幕刷新率与高刷请求状态（current / maximum / requested / highRefreshEnabled）。
+  Future<Map<String, Object?>> getDisplayRate() async {
+    try {
+      final r = await _method
+          .invokeMethod<Map<Object?, Object?>>('getDisplayRate');
+      return _stringKeyMap(r);
+    } on PlatformException {
+      return const {};
+    }
+  }
+
+  /// 开启或关闭 120Hz 自动高刷新率请求。
+  Future<Map<String, Object?>> setHighRefreshRate(bool enabled) async {
+    try {
+      final r = await _method.invokeMethod<Map<Object?, Object?>>(
+        'setHighRefreshRate',
+        {'enabled': enabled},
+      );
+      return _stringKeyMap(r);
+    } on PlatformException {
+      return const {};
+    }
+  }
+
   /// RewardService 状态行流（冷却、上报次数、最终结果等）。
   Stream<String> claimEvents() =>
       _events.receiveBroadcastStream().map((e) => e is String ? e : e.toString());
