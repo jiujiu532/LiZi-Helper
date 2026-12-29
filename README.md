@@ -60,9 +60,9 @@ LiZi-Helper 是栗子漫画的每日广告任务辅助 App：自动登录、并�
 
 从 [Releases](https://github.com/jiujiu532/LiZi-Helper/releases) 下载分 ABI 安装包（v1.1.0 起按架构拆分）：
 
-- 绝大多数现代手机：`lizi-helper-1.1.0-arm64-v8a.apk`（推荐）
-- 32 位旧机型：`lizi-helper-1.1.0-armeabi-v7a.apk`
-- 模拟器 / x86_64 设备：`lizi-helper-1.1.0-x86_64.apk`
+- 绝大多数现代手机：`lizi-helper-1.1.1-arm64-v8a.apk`（推荐）
+- 32 位旧机型：`lizi-helper-1.1.1-armeabi-v7a.apk`
+- 模拟器 / x86_64 设备：`lizi-helper-1.1.1-x86_64.apk`
 
 需要 Android 7.0+（minSdk 24）。
 
