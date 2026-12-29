@@ -565,25 +565,13 @@ class _BackupPageState extends State<BackupPage> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              Row(
-                                                children: [
-                                                  Text(
-                                                    '当前本机存档',
-                                                    style: TextStyle(
-                                                      fontSize: 14.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: scheme.onSurface,
-                                                    ),
-                                                  ),
-                                                  if (_store.preview) ...[
-                                                    const SizedBox(width: 6),
-                                                    _StatusPill(
-                                                      label: '预览',
-                                                      active: false,
-                                                    ),
-                                                  ],
-                                                ],
+                                              Text(
+                                                '当前本机存档',
+                                                style: TextStyle(
+                                                  fontSize: 14.5,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: scheme.onSurface,
+                                                ),
                                               ),
                                               const SizedBox(height: 2),
                                               Text(

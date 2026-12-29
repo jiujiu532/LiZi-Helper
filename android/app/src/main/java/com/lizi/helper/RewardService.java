@@ -160,6 +160,10 @@ public class RewardService extends Service {
                             String pwd = a.optString("password", "");
                             String jwt = a.optString("jwt", "");
                             if (id.isEmpty() || email.isEmpty()) continue;
+                            if (isLegacyDemoAccount(id, email)) {
+                                Log.i(TAG, "scheduled sweep skipped legacy demo account: " + id);
+                                continue;
+                            }
                             if (pwd.isEmpty() && !jwt.startsWith("eyJ")) continue;
                             if (fullToday.contains(id)) continue;
                             accounts.add(new StoreAccount(id, email, pwd, jwt));
@@ -186,6 +190,12 @@ public class RewardService extends Service {
                         .getString(HelperPlugin.KEY_ACCOUNT, "");
                 String pwd = app.getSharedPreferences(HelperPlugin.PREF, MODE_PRIVATE)
                         .getString(HelperPlugin.KEY_PASSWORD, "");
+                if (isLegacyDemoAccount("", email)
+                        || ((email == null || email.trim().isEmpty())
+                                && isLegacyDemoAccount(fallbackAccountId, ""))) {
+                    Log.i(TAG, "scheduled sweep skipped: legacy cfg is demo account");
+                    return;
+                }
                 if (email.isEmpty() && !jwt.startsWith("eyJ")) {
                     Log.i(TAG, "scheduled sweep skipped: no legacy account configured");
                     return;
@@ -343,6 +353,22 @@ public class RewardService extends Service {
                 return null;
             }
         }
+    }
+
+    /**
+     * 判定是否为 v1.1.0 遗留演示账号（与 lib/data/store.dart 中历史演示标识保持镜像一致）。
+     * 用于覆盖安装后尚未打开 Flutter UI 完成静默清理前，防止后台定时领奖误扫残留演示账号。
+     */
+    static boolean isLegacyDemoAccount(String id, String email) {
+        if ("acc-demo-maple".equals(id) || "acc-demo-chest".equals(id)) {
+            return true;
+        }
+        if (email != null) {
+            String normalized = email.trim().toLowerCase(Locale.US);
+            return "maple@lizi.demo".equals(normalized)
+                    || "chestnut@lizi.demo".equals(normalized);
+        }
+        return false;
     }
 
     static Set<String> findFullTodayAccounts(JSONArray sessions, String todayKey) {

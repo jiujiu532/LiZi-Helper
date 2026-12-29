@@ -144,7 +144,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   }
 
   Future<void> _reconcileSchedule() async {
-    if (_store.preview) return;
     try {
       final s = _store.schedule;
       await _store.channel.ensureScheduleSynced(

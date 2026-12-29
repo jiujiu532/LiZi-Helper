@@ -7,7 +7,6 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:path_provider/path_provider.dart';
 
@@ -18,6 +17,36 @@ class Store {
   static const String fileName = 'lizi_store.json';
   static const int version = 1;
   static const int maxSessions = 2000;
+
+  /// 历史遗留演示账号 ID（v1.1.0 及更早版本自动灌入；与 Android 端 RewardService 保持同步）。
+  static const Set<String> _legacyDemoAccountIds = {
+    'acc-demo-maple',
+    'acc-demo-chest',
+  };
+
+  /// 历史遗留演示账号邮箱（小写比对；与 Android 端 RewardService 保持同步）。
+  static const Set<String> _legacyDemoEmails = {
+    'maple@lizi.demo',
+    'chestnut@lizi.demo',
+  };
+
+  /// 历史遗留演示会话 ID 前缀。
+  static const String _legacyDemoSessionPrefix = 'ses-demo-';
+
+  /// 判断是否为历史遗留演示账号（按固定 ID 或保留伪域名邮箱匹配）。
+  static bool isLegacyDemoAccount(Account account) {
+    if (_legacyDemoAccountIds.contains(account.id)) return true;
+    return _legacyDemoEmails.contains(account.email.trim().toLowerCase());
+  }
+
+  /// 判断是否为历史遗留演示会话（含演示前缀会话及归属演示账号的误领/失败记录）。
+  static bool isLegacyDemoSession(
+    Session session,
+    Set<String> demoAccountIds,
+  ) {
+    if (session.id.startsWith(_legacyDemoSessionPrefix)) return true;
+    return demoAccountIds.contains(session.accountId);
+  }
 
   final HelperChannel channel;
   List<Account> accounts;
@@ -52,11 +81,10 @@ class Store {
   bool webdavAllowHttp;
   /// 同时领取条数，1–[maxLanes]，默认 1。
   int claimLanes;
-  bool preview = false;
   bool migrated = false;
   bool legacyAlarmCancelled = false;
 
-  Store({HelperChannel? channel})
+  Store({HelperChannel? channel, this._file})
       : channel = channel ?? HelperChannel(),
         accounts = [],
         sessions = [],
@@ -111,6 +139,7 @@ class Store {
       final raw = jsonDecode(await f.readAsString());
       if (raw is Map) {
         _applyMap(raw.cast<String, Object?>());
+        _purgeLegacyDemoData();
         return true;
       }
     } catch (_) {}
@@ -130,9 +159,11 @@ class Store {
       try {
         final raw = jsonDecode(await f.readAsString());
         if (raw is Map) {
-          _applyMap(raw.cast<String, Object?>());
-          if (accounts.isEmpty && sessions.isEmpty) {
-            _seedPreview();
+          final map = raw.cast<String, Object?>();
+          final hadPreviewKey = map.containsKey('preview');
+          _applyMap(map);
+          final purged = _purgeLegacyDemoData();
+          if (purged || hadPreviewKey) {
             await save();
           }
           return;
@@ -141,11 +172,68 @@ class Store {
         // 损坏文件：当作空库重建
       }
     }
+    _resetState();
     await _migrateLegacyCfg();
-    if (accounts.isEmpty && sessions.isEmpty) {
-      _seedPreview();
-    }
+    _purgeLegacyDemoData();
     await save();
+  }
+
+  void _resetState() {
+    accounts = [];
+    sessions = [];
+    currentAccountId = null;
+    schedule = const ScheduleConfig();
+    themeId = 'mist';
+    customSeed = null;
+    themeMode = 'system';
+    fontId = 'system';
+    customFontPath = '';
+    customFontName = '';
+    coverMode = 'defaultArt';
+    customCoverPath = '';
+    coverOpacity = 0.75;
+    lowPerformance = false;
+    hapticsEnabled = true;
+    webdavUrl = '';
+    webdavUser = '';
+    webdavPassword = '';
+    webdavAllowHttp = false;
+    claimLanes = 1;
+    migrated = false;
+    legacyAlarmCancelled = false;
+    bumpSessionStats();
+  }
+
+  /// 静默剔除历史遗留演示账号与演示会话，并修正失效的当前账号指针。
+  /// 返回值表示内存状态是否发生变更（供启动加载时决定是否回写磁盘）。
+  bool _purgeLegacyDemoData() {
+    final demoIds = <String>{..._legacyDemoAccountIds};
+    for (final a in accounts) {
+      if (isLegacyDemoAccount(a) && a.id.isNotEmpty) {
+        demoIds.add(a.id);
+      }
+    }
+    final prevAccounts = accounts.length;
+    final prevSessions = sessions.length;
+    final prevCurrent = currentAccountId;
+
+    accounts.removeWhere(isLegacyDemoAccount);
+    sessions.removeWhere((s) => isLegacyDemoSession(s, demoIds));
+
+    if (currentAccountId != null &&
+        accounts.every((a) => a.id != currentAccountId)) {
+      currentAccountId = accounts.isEmpty ? null : accounts.first.id;
+    } else if (currentAccountId == null && accounts.isNotEmpty) {
+      currentAccountId = accounts.first.id;
+    }
+
+    final changed = accounts.length != prevAccounts ||
+        sessions.length != prevSessions ||
+        currentAccountId != prevCurrent;
+    if (changed) {
+      bumpSessionStats();
+    }
+    return changed;
   }
 
   void _applyMap(Map<String, Object?> j) {
@@ -186,7 +274,6 @@ class Store {
     webdavPassword = (j['webdavPassword'] as String?) ?? '';
     webdavAllowHttp = j['webdavAllowHttp'] == true;
     claimLanes = clampLanes(j['claimLanes']);
-    preview = j['preview'] == true;
     bumpSessionStats();
   }
 
@@ -229,7 +316,6 @@ class Store {
   }
 
   String get backupHubLabel {
-    if (preview) return '预览数据';
     final n = accounts.length;
     final accountsPart = n == 0 ? '暂无账号' : '$n 个账号';
     if (webdavUrl.trim().isEmpty) return accountsPart;
@@ -419,56 +505,6 @@ class Store {
     await save();
   }
 
-  /// 空库时灌一组预览账号和领取点，方便看热力图 / 历史 / 账号页。真数据导入后会关掉。
-  void _seedPreview() {
-    preview = true;
-    final a1 = Account(
-      id: 'acc-demo-maple',
-      email: 'maple@lizi.demo',
-      password: 'demo',
-      jwt: 'eyJdemoMaple',
-      userId: '10001',
-      nickname: '枫糖',
-    );
-    final a2 = Account(
-      id: 'acc-demo-chest',
-      email: 'chestnut@lizi.demo',
-      password: 'demo',
-      jwt: 'eyJdemoChest',
-      userId: '10002',
-      nickname: '板栗',
-    );
-    accounts = [a1, a2];
-    currentAccountId = a1.id;
-    schedule = const ScheduleConfig(
-      enabled: false,
-      mode: 'daily',
-      hour: 9,
-      minute: 5,
-    );
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final rng = math.Random(20261126);
-    sessions = [
-      for (var i = 0; i < 360; i++)
-        if (rng.nextDouble() > 0.42)
-          Session(
-            id: 'ses-demo-$i',
-            accountId: rng.nextBool() ? a1.id : a2.id,
-            startedAt: today
-                .subtract(Duration(days: i))
-                .add(Duration(hours: 8 + rng.nextInt(4), minutes: rng.nextInt(50))),
-            endedAt: today.subtract(Duration(days: i)).add(const Duration(hours: 9)),
-            ok: rng.nextDouble() > 0.14,
-            fromCount: 0,
-            toCount: 1 + rng.nextInt(3),
-            dailyLimit: 3,
-            codes: const [200],
-          ),
-    ];
-    bumpSessionStats();
-  }
-
   Future<void> _migrateLegacyCfg() async {
     try {
       final cfg = await channel.readLegacyCfg();
@@ -476,19 +512,23 @@ class Store {
       if (email.isEmpty) return;
       final jwt = (cfg['jwt'] ?? '') as String;
       final pwd = (cfg['password'] ?? '') as String;
-      accounts.add(Account(
+      final acc = Account(
         id: _newId('acc'),
         email: email,
         password: pwd,
         jwt: jwt,
         userId: '',
         nickname: email,
-      ));
+      );
+      if (isLegacyDemoAccount(acc)) return;
+      accounts.add(acc);
       currentAccountId = accounts.first.id;
       migrated = true;
       legacyAlarmCancelled = await channel.cancelLegacyAlarm();
     } on HelperException {
       // 非 Android / channel 未就绪：跳过迁移
+    } catch (_) {
+      // 非 Android / 测试环境无原生通道时跳过迁移
     }
   }
 
@@ -540,7 +580,6 @@ class Store {
         'webdavPassword': webdavPassword,
         'webdavAllowHttp': webdavAllowHttp,
         'claimLanes': claimLanes,
-        'preview': preview,
         'accounts': [for (final a in accounts) a.toJson()],
         'sessions': [for (final s in sessions) s.toJson()],
       };
@@ -555,11 +594,16 @@ class Store {
       throw const FormatException('JSON 根必须是对象');
     }
     final incoming = decoded.cast<String, Object?>();
+    final incomingDemoIds = <String>{..._legacyDemoAccountIds};
     final list = incoming['accounts'];
     if (list is List) {
       for (final item in list) {
         if (item is! Map) continue;
         final a = Account.fromJson(item.cast<String, Object?>());
+        if (isLegacyDemoAccount(a)) {
+          if (a.id.isNotEmpty) incomingDemoIds.add(a.id);
+          continue;
+        }
         if (a.email.trim().isEmpty) continue;
         final idx = accounts.indexWhere(
           (x) => x.email.toLowerCase() == a.email.toLowerCase(),
@@ -595,6 +639,7 @@ class Store {
       for (final item in sess) {
         if (item is! Map) continue;
         final s = Session.fromJson(item.cast<String, Object?>());
+        if (isLegacyDemoSession(s, incomingDemoIds)) continue;
         if (s.id.isEmpty || existing.contains(s.id)) continue;
         sessions.add(s);
         existing.add(s.id);
@@ -625,7 +670,7 @@ class Store {
     if (incoming.containsKey('claimLanes')) {
       claimLanes = clampLanes(incoming['claimLanes']);
     }
-    preview = false;
+    _purgeLegacyDemoData();
     _trimSessions();
     if (currentAccountId == null ||
         accounts.every((a) => a.id != currentAccountId)) {
@@ -667,7 +712,6 @@ class Store {
       accounts.add(acc);
       currentAccountId = acc.id;
     }
-    preview = false;
     await save();
   }
 
@@ -692,7 +736,6 @@ class Store {
       group: group.trim(),
     );
     accounts.add(acc);
-    preview = false;
     currentAccountId ??= acc.id;
     await save();
     return acc;
